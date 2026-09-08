@@ -272,6 +272,72 @@ describe("FunctionValidator", () => {
   });
 
   describe("destructured param validation", () => {
+    it("should detect missing documentation for a destructured parameter without a virtual root", () => {
+      const sourceFile = createTSSourceFile(`
+        /**
+         * @public
+         * @returns The greeting
+         */
+        export function greet({ name }: { name: string }): string {
+          return name;
+        }
+      `);
+
+      const fn = sourceFile.getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      const validator = new FunctionValidator(fn, parseJSDocFromNode(fn));
+      const result = validator.validate();
+
+      expect(result.isValid).toBe(false);
+      expect(result.errors).toEqual([{ type: "missing_param", target: "{ name }" }]);
+    });
+
+    it("should detect an undocumented destructured parameter after a documented one", () => {
+      const sourceFile = createTSSourceFile(`
+        /**
+         * @public
+         * @param first - The first options
+         * @param first.name - The name
+         * @returns The greeting
+         */
+        export function greet({ name }: { name: string }, { greeting }: { greeting: string }): string {
+          return greeting + name;
+        }
+      `);
+
+      const fn = sourceFile.getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      const validator = new FunctionValidator(fn, parseJSDocFromNode(fn));
+      const result = validator.validate();
+
+      expect(result.isValid).toBe(false);
+      expect(result.errors).toEqual([{ type: "missing_param", target: "{ greeting }" }]);
+    });
+
+    it("should not use a named parameter's documentation as a destructured root", () => {
+      const sourceFile = createTSSourceFile(`
+        /**
+         * @public
+         * @param prefix - The greeting prefix
+         * @returns The greeting
+         */
+        export function greet(prefix: string, { name }: { name: string }): string {
+          return prefix + name;
+        }
+      `);
+
+      const fn = sourceFile.getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      const validator = new FunctionValidator(fn, parseJSDocFromNode(fn));
+      const result = validator.validate();
+
+      expect(result.isValid).toBe(false);
+      expect(result.errors).toEqual([{ type: "missing_param", target: "{ name }" }]);
+    });
+
     it("should return valid when destructured params are documented with virtual root name", () => {
       const sourceFile = createTSSourceFile(`
         interface Options {

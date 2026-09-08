@@ -131,7 +131,7 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
       const { value: rootName } = jsDocRootsForDestructured.next();
 
       if (rootName == null) {
-        return [];
+        return [entry.name];
       }
 
       return [rootName, ...entry.paths.map(path => `${rootName}.${path}`)];
