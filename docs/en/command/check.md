@@ -46,6 +46,20 @@ The following declaration types are validated:
 - **Type aliases** (`type`): Validates `@property` tags for properties in object type literals.
 - **Object literals** (`const obj = { ... }`): Validates `@property` tags for properties.
 
+Functions are read in these ways:
+
+- **Overloaded functions**: Checked as one function. The JSDoc can be on any of the declarations. The parameters are compared with the implementation, which has the parameters of every overload. The return type is correct when it is the return type of one of the declarations.
+- **Destructured parameters**: Describe each property by its name (`@param baseUrl`), or give the object a name and describe it as one object (`@param options`, `@param options.baseUrl`). With no description at all, each property is reported as missing. For a rest element (`{ baseUrl, ...rest }`), `check` reads the type to see which properties go into it and asks for those. When the type does not show them, for example a type from a package, it asks for a description of the rest element itself (`@param rest`).
+- **Types from outside the project**: `check` asks for the properties of a parameter only when the project declares its type. It does not ask for the properties of a library type or a built-in type such as `Response`, `AbortSignal`, or an array.
+- **Types that are checked on their own**: When a parameter or a property has a type that the package also exports from an entry point, `check` does not ask for the properties of that type again. They are described at the type, and `check` reports them there when they are missing. For a type that is not exported, the properties are asked for where the type is used.
+- **Unused names**: A described name is unused only when the real type does not have it. A description of an inherited property (`extends`) or of a property from an intersection or utility type (`A & B`, `Omit<A, "x">`) is accepted. When the type resolves to `any`, the name is accepted too.
+- **Functions that return nothing**: A function whose return type is `void`, `undefined`, `never`, or `Promise<void>` does not need a `@returns` tag. Every other function needs it, a component included.
+- **Return types**: The `@returns` type is not compared when the return type in the code has `any`. `check` does not read the types of dependencies, so a type from a package shows as `any`.
+
+A member needs no `@property` tag when its own comment already appears in the generated document:
+
+- **Interfaces and type aliases**: A member that has a JSDoc block of its own. `build` prints it in the signature. This does not apply when the declaration has a `@signature` tag, because that tag replaces the signature from the code.
+
 ### Internal Process
 
 The internal procedure when the `docflow check` command is executed is as follows:
@@ -78,18 +92,25 @@ npx docflow check
 
 - ✅ When all exports have `@public` tags and pass `@param`/`@property`/`@returns` validation
 - ❌ When there are issues, shows file path, symbol name, and error message
+- ⚠️ When a rule with the level `"warn"` finds an issue. The exit code does not change. See the [`rules`](#rules) option.
+
+```bash
+⚠️ core has JSDoc warnings:
+  - packages/core/utils.ts:processData - missing @example
+```
 
 ### Error Types
 
-| Error                            | Description                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------- |
-| `missing @public`                | The `@public` tag is missing.                                               |
-| `missing @param for '<name>'`    | A `@param` tag is missing for a function parameter that exists in code.     |
-| `unused @param '<name>'`         | A `@param` tag exists for a function parameter that does not exist in code. |
-| `missing @property for '<name>'` | A `@property` tag is missing for a property that exists in code.            |
-| `unused @property '<name>'`      | A `@property` tag exists for a property that does not exist in code.        |
-| `missing @returns`               | The function is missing a `@returns` tag.                                   |
-| `Expected <type>, got <type>`    | The `@returns` tag type does not match the actual return type.              |
+| Error                            | Description                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `missing @public`                | The `@public` tag is missing. A declaration with `@deprecated` needs it too.                                 |
+| `missing @param for '<name>'`    | A `@param` tag is missing for a function parameter that exists in code.                                      |
+| `unused @param '<name>'`         | A `@param` tag exists for a function parameter that does not exist in code.                                  |
+| `missing @property for '<name>'` | A `@property` tag is missing for a property that exists in code.                                             |
+| `unused @property '<name>'`      | A `@property` tag exists for a property that does not exist in code.                                         |
+| `missing @returns`               | The function is missing a `@returns` tag. `@return` is read the same way.                                    |
+| `Expected <type>, got <type>`    | The `@returns` tag type does not match the actual return type.                                               |
+| `missing @example`               | A `@public` function is missing an `@example` tag. A code block in the description does not replace the tag. |
 
 ## Configuration Options
 
@@ -98,3 +119,34 @@ npx docflow check
 - **Type**: `string[]`
 - **Default**: Auto-detected from main, module, exports in package.json
 - **Description**: Entry point files to check. If not specified, automatically finds them from package.json.
+
+### rules
+
+- **Type**: `{ [rule]: "off" | "warn" | "error" }`
+- **Description**: The level of each rule. Use it to adopt `check` step by step.
+  - `"off"`: Does not report.
+  - `"warn"`: Reports with ⚠️. The exit code does not change.
+  - `"error"`: Reports with ❌. The command exits with code 1.
+
+| Rule          | Default   | Reports                                       |
+| ------------- | --------- | --------------------------------------------- |
+| `public`      | `"error"` | `missing @public`                             |
+| `param`       | `"error"` | `missing @param`, `unused @param`             |
+| `property`    | `"error"` | `missing @property`, `unused @property`       |
+| `returns`     | `"error"` | `missing @returns`                            |
+| `returnsType` | `"warn"`  | `Expected <type>, got <type>`                 |
+| `example`     | `"warn"`  | `missing @example` (functions with `@public`) |
+
+```javascript
+export default {
+  commands: {
+    check: {
+      rules: {
+        public: "warn",
+        returnsType: "off",
+        example: "error",
+      },
+    },
+  },
+};
+```
