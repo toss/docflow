@@ -963,6 +963,288 @@ describe("FunctionValidator", () => {
     });
   });
 
+  describe("destructured param described one by one", () => {
+    function validateFunction(code: string) {
+      const fn = createTSSourceFile(code).getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      return new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+    }
+
+    it("should accept a JSDoc that names each destructured property", () => {
+      const result = validateFunction(`
+        interface ImageProps {
+          src: string;
+          loader?: (src: string) => string;
+          priority?: boolean;
+        }
+
+        /**
+         * @public
+         * @param props - The other image attributes
+         * @param src - The image address
+         * @param loader - The loader
+         * @param priority - The priority
+         * @returns The image
+         */
+        export function Image({ loader, priority, ...props }: ImageProps): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should report every destructured property when the JSDoc describes none of them", () => {
+      const result = validateFunction(`
+        interface Props {
+          id: string;
+          className?: string;
+        }
+
+        /**
+         * @public
+         * @returns The heading
+         */
+        export function HiddenHeading({ id, className }: Props): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([
+        { type: "missing_param", target: "id" },
+        { type: "missing_param", target: "className" },
+      ]);
+    });
+
+    it("should report the properties of a second destructured parameter that has no name in the JSDoc", () => {
+      const result = validateFunction(`
+        interface Options {
+          baseUrl: string;
+        }
+        interface Extra {
+          retry: number;
+        }
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.baseUrl - The base URL
+         * @returns The result
+         */
+        export function fetch({ baseUrl }: Options, { retry }: Extra): string {
+          return baseUrl;
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_param", target: "retry" }]);
+    });
+
+    it("should require the properties that go into the rest element, as the type shows them", () => {
+      const result = validateFunction(`
+        interface ImageProps {
+          src: string;
+          alt: string;
+          loader?: (src: string) => string;
+        }
+
+        /**
+         * @public
+         * @param loader - The loader
+         * @returns The image
+         */
+        export function Image({ loader, ...props }: ImageProps): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([
+        { type: "missing_param", target: "src" },
+        { type: "missing_param", target: "alt" },
+      ]);
+    });
+
+    it("should not require a description of the rest element when its properties are described", () => {
+      const result = validateFunction(`
+        interface ImageProps {
+          src: string;
+          loader?: (src: string) => string;
+        }
+
+        /**
+         * @public
+         * @param loader - The loader
+         * @param src - The image address
+         * @returns The image
+         */
+        export function Image({ loader, ...props }: ImageProps): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should require a description of the rest element when the type does not show its properties", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         * @param method - The HTTP method
+         * @returns The response
+         */
+        export function send({ method, ...init }: RequestInit): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_param", target: "init" }]);
+    });
+
+    it("should accept a description of the rest element when the type does not show its properties", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         * @param method - The HTTP method
+         * @param init - The other request options
+         * @returns The response
+         */
+        export function send({ method, ...init }: RequestInit): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should report a destructured property that has no description", () => {
+      const result = validateFunction(`
+        interface ImageProps {
+          loader?: (src: string) => string;
+          priority?: boolean;
+        }
+
+        /**
+         * @public
+         * @param loader - The loader
+         * @returns The image
+         */
+        export function Image({ loader, priority }: ImageProps): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_param", target: "priority" }]);
+    });
+
+    it("should read the paths below a destructured property", () => {
+      const result = validateFunction(`
+        interface Props {
+          options: {
+            styles: string;
+            allowUserSelect?: boolean;
+          };
+        }
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.styles - The styles
+         * @returns The head
+         */
+        export function CommonHead({ options }: Props): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_param", target: "options.allowUserSelect" }]);
+    });
+
+    it("should use the property name when the property gets a local name", () => {
+      const result = validateFunction(`
+        interface Options {
+          baseUrl: string;
+        }
+
+        /**
+         * @public
+         * @param baseUrl - The base URL
+         * @returns The URL
+         */
+        export function fetch({ baseUrl: url }: Options): string {
+          return url;
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should report a name that is not a destructured property", () => {
+      const result = validateFunction(`
+        interface Options {
+          baseUrl: string;
+        }
+
+        /**
+         * @public
+         * @param baseUrl - The base URL
+         * @param timeout - The timeout
+         * @returns The URL
+         */
+        export function fetch({ baseUrl }: Options): string {
+          return baseUrl;
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "unused_param", target: "timeout" }]);
+    });
+
+    it("should read the name as one object when it is also the name of a property", () => {
+      const result = validateFunction(`
+        interface DebounceClickProps {
+          wait: number;
+          capture?: string;
+          options?: unknown;
+        }
+
+        /**
+         * @public
+         * @param options - The props
+         * @param options.wait - The time to wait
+         * @param options.capture - The event to capture
+         * @param options.options - The debounce options
+         * @returns The element
+         */
+        export function DebounceClick({ capture, wait, options }: DebounceClickProps): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should read the name as one object when it is also the name of the rest element", () => {
+      const result = validateFunction(`
+        interface Props {
+          topBackgroundColor?: string;
+          children: string;
+        }
+
+        /**
+         * @public
+         * @param props - The props
+         * @param props.topBackgroundColor - The background color of the top area
+         * @param props.children - The content
+         * @returns The element
+         */
+        export function SafeAreaSpacing({ topBackgroundColor, children, ...props }: Props): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+  });
+
   describe("overloaded function", () => {
     function validateFirstOverload(code: string) {
       const firstOverload = createTSSourceFile(code).getFunctionOrThrow("flex").getOverloads()[0];
