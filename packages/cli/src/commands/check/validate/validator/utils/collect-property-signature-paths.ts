@@ -28,11 +28,16 @@ export function collectPropertySignaturePaths(
   properties: PropertySignature[],
   { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN }: PathOptions = {}
 ): string[] {
+  const isCheckedBelow = alsoCheckingTheirType(properties, isCheckedOnItsOwn);
+
   return flatMap(properties, prop => {
     const fullPath = joinPath(prefix, prop.getName());
-    const nestedProps = getNestedProperties(prop, isCheckedOnItsOwn);
+    const nestedProps = getNestedProperties(prop, isCheckedBelow);
 
-    return [fullPath, ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn })];
+    return [
+      fullPath,
+      ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn: isCheckedBelow }),
+    ];
   });
 }
 
@@ -48,6 +53,8 @@ export function collectSelfDocumentedSignaturePaths(
   properties: PropertySignature[],
   { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN }: PathOptions = {}
 ): string[] {
+  const isCheckedBelow = alsoCheckingTheirType(properties, isCheckedOnItsOwn);
+
   return flatMap(properties, prop => {
     const hasOwnJSDoc = !isEmpty(prop.getJsDocs());
 
@@ -56,10 +63,29 @@ export function collectSelfDocumentedSignaturePaths(
     }
 
     const fullPath = joinPath(prefix, prop.getName());
-    const nestedProps = getNestedProperties(prop, isCheckedOnItsOwn);
+    const nestedProps = getNestedProperties(prop, isCheckedBelow);
 
-    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn });
+    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn: isCheckedBelow });
   });
+}
+
+/**
+ * Below some properties, the type that holds them counts as checked, so it is not opened again.
+ * This stops a type that refers to itself, like `interface TreeNode { parent?: TreeNode }`.
+ */
+function alsoCheckingTheirType(
+  properties: PropertySignature[],
+  isCheckedOnItsOwn: IsCheckedOnItsOwn
+): IsCheckedOnItsOwn {
+  // The properties are in an interface, or in the object type of a type alias.
+  const holder = properties[0]?.getParent();
+  const holdingType = Node.isTypeLiteral(holder) ? holder.getParent() : holder;
+
+  if (holdingType == null) {
+    return isCheckedOnItsOwn;
+  }
+
+  return declaration => declaration === holdingType || isCheckedOnItsOwn(declaration);
 }
 
 function joinPath(prefix: string, name: string): string {

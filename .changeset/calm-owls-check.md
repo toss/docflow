@@ -18,6 +18,7 @@
 - `check`: do not compare a `@returns` type with a code type that has `any`. Such a type could not be read
 - `check`: report a destructured parameter that has no description at all. Before, it passed
 - `check`: read the type to find the properties that go into a rest element (`{ loader, ...props }`)
+- `check`: stop at a type that refers to itself (`interface TreeNode { parent?: TreeNode }`). It was read until the stack overflowed, and the whole package failed
 
 ### Behavior Changes
 

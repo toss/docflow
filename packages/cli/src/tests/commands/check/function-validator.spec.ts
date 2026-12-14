@@ -1245,6 +1245,61 @@ describe("FunctionValidator", () => {
     });
   });
 
+  describe("param whose type refers to itself", () => {
+    it("should not open the type again below itself", () => {
+      const sourceFile = createTSSourceFile(`
+        interface TreeNode {
+          name: string;
+          parent?: TreeNode;
+        }
+
+        /**
+         * @public
+         * @param node - The node
+         * @returns The name
+         */
+        export function nameOf(node: TreeNode): string {
+          return node.name;
+        }
+      `);
+
+      const fn = sourceFile.getFunctionOrThrow("nameOf");
+      const result = new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+
+      expect(result.errors).toEqual([
+        { type: "missing_param", target: "node.name" },
+        { type: "missing_param", target: "node.parent" },
+      ]);
+    });
+
+    it("should stop when two types refer to each other", () => {
+      const sourceFile = createTSSourceFile(`
+        interface Parent {
+          child?: Child;
+        }
+
+        interface Child {
+          parent?: Parent;
+        }
+
+        /**
+         * @public
+         * @param parent - The parent
+         * @returns Nothing
+         */
+        export function visit(parent: Parent): void {}
+      `);
+
+      const fn = sourceFile.getFunctionOrThrow("visit");
+      const result = new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+
+      expect(result.errors).toEqual([
+        { type: "missing_param", target: "parent.child" },
+        { type: "missing_param", target: "parent.child.parent" },
+      ]);
+    });
+  });
+
   describe("overloaded function", () => {
     function validateFirstOverload(code: string) {
       const firstOverload = createTSSourceFile(code).getFunctionOrThrow("flex").getOverloads()[0];

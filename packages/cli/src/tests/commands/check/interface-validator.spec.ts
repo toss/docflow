@@ -621,4 +621,27 @@ describe("InterfaceValidator", () => {
       expect(result.errors).toEqual([{ type: "unused_property", target: "displayName" }]);
     });
   });
+
+  describe("member whose type is the interface itself", () => {
+    it("should not open the interface again below its own members", () => {
+      const sourceFile = createTSSourceFile(`
+        /**
+         * @public
+         * @property name - The name
+         */
+        export interface TreeNode {
+          name: string;
+          children: { first?: TreeNode };
+        }
+      `);
+
+      const iface = sourceFile.getInterfaceOrThrow("TreeNode");
+      const result = new InterfaceValidator(iface, parseJSDocFromNode(iface)).validate();
+
+      expect(result.errors).toEqual([
+        { type: "missing_property", target: "children" },
+        { type: "missing_property", target: "children.first" },
+      ]);
+    });
+  });
 });
