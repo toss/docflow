@@ -3,7 +3,13 @@ import { ValidationError } from "../validate.types.js";
 import { collectParameterPaths } from "./utils/collect-parameter-paths.js";
 import { findMissingDocs } from "./utils/find-missing-docs.js";
 import { findUnusedDocs } from "./utils/find-unused-docs.js";
-import { FunctionLikeNode, getParameters, getReturnType } from "./utils/function-signatures.js";
+import {
+  FunctionLikeNode,
+  getEverySignature,
+  getParameters,
+  getReturnType,
+  getSignatureWithEveryParameter,
+} from "./utils/function-signatures.js";
 import { collectParameterNamesToDescribe, isNameOnParameterType } from "./utils/parameter-names.js";
 import { describeReturnTypeMismatch } from "./utils/return-rules.js";
 import { Validator } from "./validator.js";
@@ -14,7 +20,7 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
   }
 
   private validateParams(): ValidationError[] {
-    const parameters = getParameters(this.node);
+    const parameters = getParameters(getSignatureWithEveryParameter(this.node));
     const jsDocNames = getJSDocParameterNames(this.parsedJSDoc.parameters ?? []);
     const namesToDescribe = collectParameterNamesToDescribe(collectParameterPaths(parameters), jsDocNames);
 
@@ -27,13 +33,16 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
   }
 
   private validateReturns(): ValidationError[] {
+    const returnTypes = getEverySignature(this.node).map(getReturnType);
     const jsDocReturns = this.parsedJSDoc.returns;
 
     if (jsDocReturns == null) {
       return [{ type: "missing_returns", target: "returns" }];
     }
 
-    const mismatch = describeReturnTypeMismatch(jsDocReturns.type, getReturnType(this.node));
+    // The JSDoc has one `@returns`, so its type is correct when one of the signatures returns it.
+    const mismatches = returnTypes.map(returnType => describeReturnTypeMismatch(jsDocReturns.type, returnType));
+    const mismatch = mismatches.includes(null) ? null : mismatches[0];
 
     return mismatch != null ? [{ type: "invalid_returns", target: "returns", message: mismatch }] : [];
   }

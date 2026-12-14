@@ -1,10 +1,14 @@
+import { uniqBy } from "es-toolkit";
 import { isEmpty } from "es-toolkit/compat";
 import path from "path";
+import { Node } from "ts-morph";
+import { getJSDoc, hasJSDocTag } from "../../../core/parser/jsdoc/jsdoc-utils.js";
 import { ExportDeclaration } from "../../../core/types/parser.types.js";
 import { isMissingExample } from "./validate-example.js";
 import { validate } from "./validate-jsdoc.js";
 import { validatePublic } from "./validate-public.js";
 import { ValidationError } from "./validate.types.js";
+import { getOverloadSignatures } from "./validator/utils/function-signatures.js";
 
 export interface ValidationIssue {
   exportDeclaration: ExportDeclaration;
@@ -17,7 +21,9 @@ export interface PackageValidationResult {
 }
 
 export function validateExports(exportDeclarations: ExportDeclaration[], projectRoot: string): PackageValidationResult {
-  const issues = exportDeclarations
+  const targets = uniqBy(exportDeclarations.map(useDocumentedOverload), target => target.declaration);
+
+  const issues = targets
     .map(target => ({
       exportDeclaration: target,
       relativePath: path.relative(projectRoot, target.filePath),
@@ -41,4 +47,21 @@ function findErrors(target: ExportDeclaration): ValidationError[] {
     : [];
 
   return [...tagErrors, ...exampleErrors];
+}
+
+// An overloaded function has several declarations and one JSDoc. Checks the declaration that has it.
+function useDocumentedOverload(target: ExportDeclaration): ExportDeclaration {
+  if (!Node.isFunctionDeclaration(target.declaration)) {
+    return target;
+  }
+
+  const signatures = getOverloadSignatures(target.declaration);
+  // With no JSDoc on any of them, every declaration gives the same first one, so the function is reported one time.
+  const [firstSignature = target.declaration] = signatures;
+  const documentedSignature =
+    signatures.find(signature => hasJSDocTag(signature, "public")) ??
+    signatures.find(signature => getJSDoc(signature) != null) ??
+    firstSignature;
+
+  return { ...target, declaration: documentedSignature };
 }

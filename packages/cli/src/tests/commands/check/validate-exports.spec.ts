@@ -131,4 +131,42 @@ describe("validateExports", () => {
     expect(result.issues).toHaveLength(1);
     expect(result.issues[0].exportDeclaration.symbolName).toBe("bad");
   });
+
+  it("should check an overloaded function one time", () => {
+    const exports = createExportDeclarations(`
+      export function flex(options: { align: string }): string;
+      export function flex(align: string, justify?: string): string;
+      export function flex(alignOrOptions: string | { align: string }, justify = "start"): string {
+        return "";
+      }
+    `);
+
+    const result = validateExports(exports, "/");
+
+    expect(exports).toHaveLength(3);
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0].errors).toEqual([{ type: "missing_public", target: "flex" }]);
+  });
+
+  it("should find the JSDoc of an overloaded function when it is on the implementation", () => {
+    const exports = createExportDeclarations(`
+      export function get(name: string): string;
+      export function get(name: string, fallback: string): string;
+      /**
+       * @public
+       * @param name - The name
+       * @param fallback - The value to use when there is none
+       * @returns The value
+       * @example
+       * get("a");
+       */
+      export function get(name: string, fallback?: string): string {
+        return fallback ?? name;
+      }
+    `);
+
+    const result = validateExports(exports, "/");
+
+    expect(result.issues).toEqual([]);
+  });
 });

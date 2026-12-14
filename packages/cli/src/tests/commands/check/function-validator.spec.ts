@@ -898,4 +898,98 @@ describe("FunctionValidator", () => {
       expect(result.errors).toEqual([]);
     });
   });
+
+  describe("overloaded function", () => {
+    function validateFirstOverload(code: string) {
+      const firstOverload = createTSSourceFile(code).getFunctionOrThrow("flex").getOverloads()[0];
+      assert(firstOverload != null, "Expected an overload");
+
+      return new FunctionValidator(firstOverload, parseJSDocFromNode(firstOverload)).validate();
+    }
+
+    it("should accept a JSDoc that describes the implementation signature", () => {
+      const result = validateFirstOverload(`
+        /**
+         * @public
+         * @param alignOrOptions - The alignment or the options
+         * @param justify - The justification
+         * @returns The style
+         */
+        export function flex(options: { align: string }): string;
+        export function flex(align: string, justify?: string): string;
+        export function flex(alignOrOptions: string | { align: string }, justify = "start"): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should require the parameters of the implementation when the JSDoc describes only a shorter overload", () => {
+      const result = validateFirstOverload(`
+        /**
+         * @public
+         * @returns The style
+         */
+        export function flex(): string;
+        export function flex(justify: string): string;
+        export function flex(justify?: string): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_param", target: "justify" }]);
+    });
+
+    it("should use the declaration that has the JSDoc when there is no implementation", () => {
+      const result = validateFirstOverload(`
+        /**
+         * @public
+         * @param align - The alignment
+         * @returns The style
+         */
+        export declare function flex(align: string): string;
+        export declare function flex(align: string, justify: string): string;
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should accept a return type that one signature has, when the parameters follow another signature", () => {
+      const result = validateFirstOverload(`
+        /**
+         * @public
+         * @param alignOrOptions - The alignment or the options
+         * @returns {string} The style
+         */
+        export function flex(options: { align: string }): string;
+        export function flex(alignOrOptions: string | { align: string }): unknown {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should compare the parameters with the implementation, not with the closest overload", () => {
+      const result = validateFirstOverload(`
+        /**
+         * @public
+         * @param align - The alignment
+         * @returns The style
+         */
+        export function flex(options: { align: string }): string;
+        export function flex(align: string, justify?: string): string;
+        export function flex(alignOrOptions: string | { align: string }, justify = "start"): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([
+        { type: "missing_param", target: "alignOrOptions" },
+        { type: "missing_param", target: "justify" },
+        { type: "unused_param", target: "align" },
+      ]);
+    });
+  });
 });
