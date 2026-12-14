@@ -2,8 +2,17 @@ import { flatMap } from "es-toolkit";
 import { isEmpty } from "es-toolkit/compat";
 import { Node, PropertySignature, Type } from "ts-morph";
 
+/**
+ * Says if a type is checked as a declaration of its own.
+ * The properties of such a type are described there, so they are not asked for again where the type is used.
+ */
+export type IsCheckedOnItsOwn = (declaration: Node) => boolean;
+
+export const NOTHING_IS_CHECKED_ON_ITS_OWN: IsCheckedOnItsOwn = () => false;
+
 export interface PathOptions {
   prefix?: string;
+  isCheckedOnItsOwn?: IsCheckedOnItsOwn;
 }
 
 /**
@@ -17,13 +26,13 @@ export interface PathOptions {
  */
 export function collectPropertySignaturePaths(
   properties: PropertySignature[],
-  { prefix = "" }: PathOptions = {}
+  { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN }: PathOptions = {}
 ): string[] {
   return flatMap(properties, prop => {
     const fullPath = joinPath(prefix, prop.getName());
-    const nestedProps = getNestedProperties(prop);
+    const nestedProps = getNestedProperties(prop, isCheckedOnItsOwn);
 
-    return [fullPath, ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath })];
+    return [fullPath, ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn })];
   });
 }
 
@@ -37,19 +46,19 @@ export function collectPropertySignaturePaths(
  */
 export function collectSelfDocumentedSignaturePaths(
   properties: PropertySignature[],
-  { prefix = "" }: PathOptions = {}
+  { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN }: PathOptions = {}
 ): string[] {
   return flatMap(properties, prop => {
     const hasOwnJSDoc = !isEmpty(prop.getJsDocs());
 
     if (hasOwnJSDoc) {
-      return collectPropertySignaturePaths([prop], { prefix });
+      return collectPropertySignaturePaths([prop], { prefix, isCheckedOnItsOwn });
     }
 
     const fullPath = joinPath(prefix, prop.getName());
-    const nestedProps = getNestedProperties(prop);
+    const nestedProps = getNestedProperties(prop, isCheckedOnItsOwn);
 
-    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath });
+    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn });
   });
 }
 
@@ -57,7 +66,7 @@ function joinPath(prefix: string, name: string): string {
   return prefix !== "" ? `${prefix}.${name}` : name;
 }
 
-function getNestedProperties(prop: PropertySignature): PropertySignature[] {
+function getNestedProperties(prop: PropertySignature, isCheckedOnItsOwn: IsCheckedOnItsOwn): PropertySignature[] {
   const typeNode = prop.getTypeNode();
 
   if (Node.isTypeLiteral(typeNode)) {
@@ -65,7 +74,7 @@ function getNestedProperties(prop: PropertySignature): PropertySignature[] {
   }
 
   if (Node.isTypeReference(typeNode)) {
-    return getDeclaredProperties(prop.getType());
+    return getDeclaredProperties(prop.getType(), isCheckedOnItsOwn);
   }
 
   return [];
@@ -74,22 +83,28 @@ function getNestedProperties(prop: PropertySignature): PropertySignature[] {
 /**
  * Reads the properties of a named type that must be described where the type is used.
  *
- * A type from a library or from TypeScript itself is not opened. Its properties are not ours to document.
+ * Two kinds of type are not opened:
+ * - A type from a library or from TypeScript itself. Its properties are not ours to document.
+ * - A type that is checked on its own. Its properties are described there.
  *
  * @example
- * // interface Options { host: string }   declared in the project
+ * // interface Options { host: string }   declared in the project, used only by one function
  * getDeclaredProperties(optionsType) // => [host]
  * getDeclaredProperties(responseType) // => []   `Response` comes from the browser types
  */
-export function getDeclaredProperties(referencedType: Type): PropertySignature[] {
+export function getDeclaredProperties(
+  referencedType: Type,
+  isCheckedOnItsOwn: IsCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN
+): PropertySignature[] {
   const type = referencedType.getNonNullableType();
+  const isDescribedHere = (declaration: Node) => isDeclaredInProject(declaration) && !isCheckedOnItsOwn(declaration);
 
   for (const symbol of [type.getSymbol(), type.getAliasSymbol()]) {
     if (symbol == null) {
       continue;
     }
 
-    for (const declaration of symbol.getDeclarations().filter(isDeclaredInProject)) {
+    for (const declaration of symbol.getDeclarations().filter(isDescribedHere)) {
       if (Node.isInterfaceDeclaration(declaration)) {
         return declaration.getProperties().filter(p => Node.isPropertySignature(p));
       }

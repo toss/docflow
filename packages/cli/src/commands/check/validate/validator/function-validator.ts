@@ -22,7 +22,10 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
   private validateParams(): ValidationError[] {
     const parameters = getParameters(getSignatureWithEveryParameter(this.node));
     const jsDocNames = getJSDocParameterNames(this.parsedJSDoc.parameters ?? []);
-    const namesToDescribe = collectParameterNamesToDescribe(collectParameterPaths(parameters), jsDocNames);
+    const namesToDescribe = collectParameterNamesToDescribe(
+      collectParameterPaths(parameters, this.isCheckedOnItsOwn),
+      jsDocNames
+    );
 
     const missing = findMissingDocs({ codeSymbols: namesToDescribe, jsDocNames, errorType: "missing_param" });
     const unused = findUnusedDocs({ codeSymbols: namesToDescribe, jsDocNames, errorType: "unused_param" }).filter(

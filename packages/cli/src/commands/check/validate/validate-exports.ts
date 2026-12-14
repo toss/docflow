@@ -8,6 +8,7 @@ import { isMissingExample } from "./validate-example.js";
 import { validate } from "./validate-jsdoc.js";
 import { validatePublic } from "./validate-public.js";
 import { ValidationError } from "./validate.types.js";
+import { IsCheckedOnItsOwn } from "./validator/utils/collect-property-signature-paths.js";
 import { getOverloadSignatures } from "./validator/utils/function-signatures.js";
 
 export interface ValidationIssue {
@@ -22,31 +23,38 @@ export interface PackageValidationResult {
 
 export function validateExports(exportDeclarations: ExportDeclaration[], projectRoot: string): PackageValidationResult {
   const targets = uniqBy(exportDeclarations.map(useDocumentedOverload), target => target.declaration);
+  const isCheckedOnItsOwn = createIsCheckedOnItsOwn(targets);
 
   const issues = targets
     .map(target => ({
       exportDeclaration: target,
       relativePath: path.relative(projectRoot, target.filePath),
-      errors: findErrors(target),
+      errors: findErrors(target, isCheckedOnItsOwn),
     }))
     .filter(issue => !isEmpty(issue.errors));
 
   return { issues };
 }
 
-function findErrors(target: ExportDeclaration): ValidationError[] {
+function findErrors(target: ExportDeclaration, isCheckedOnItsOwn: IsCheckedOnItsOwn): ValidationError[] {
   const isPublic = validatePublic(target.declaration);
 
   if (!isPublic) {
     return [{ type: "missing_public", target: target.symbolName }];
   }
 
-  const tagErrors = validate(target.declaration).errors;
+  const tagErrors = validate(target.declaration, isCheckedOnItsOwn).errors;
   const exampleErrors: ValidationError[] = isMissingExample(target.declaration)
     ? [{ type: "missing_example", target: target.symbolName }]
     : [];
 
   return [...tagErrors, ...exampleErrors];
+}
+
+function createIsCheckedOnItsOwn(targets: ExportDeclaration[]): IsCheckedOnItsOwn {
+  const checkedDeclarations = new Set<Node>(targets.map(target => target.declaration));
+
+  return declaration => checkedDeclarations.has(declaration);
 }
 
 // An overloaded function has several declarations and one JSDoc. Checks the declaration that has it.

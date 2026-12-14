@@ -169,4 +169,103 @@ describe("validateExports", () => {
 
     expect(result.issues).toEqual([]);
   });
+
+  it("should not ask a function for the properties of a type that is exported too", () => {
+    const exports = createExportDeclarations(`
+      /**
+       * @public
+       * @property host - The host
+       */
+      export interface Options {
+        host: string;
+      }
+
+      /**
+       * @public
+       * @param options - The options
+       * @returns The URL
+       * @example
+       * connect({ host: "localhost" });
+       */
+      export function connect(options: Options): string {
+        return options.host;
+      }
+    `);
+
+    expect(validateExports(exports, "/").issues).toEqual([]);
+  });
+
+  it("should report the properties at the exported type when they are not described there", () => {
+    const exports = createExportDeclarations(`
+      /**
+       * @public
+       */
+      export interface Options {
+        host: string;
+      }
+
+      /**
+       * @public
+       * @param options - The options
+       * @returns The URL
+       * @example
+       * connect({ host: "localhost" });
+       */
+      export function connect(options: Options): string {
+        return options.host;
+      }
+    `);
+
+    const result = validateExports(exports, "/");
+
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0].exportDeclaration.symbolName).toBe("Options");
+    expect(result.issues[0].errors).toEqual([{ type: "missing_property", target: "host" }]);
+  });
+
+  it("should ask the function for the properties of a type that is not exported", () => {
+    const exports = createExportDeclarations(`
+      interface Options {
+        host: string;
+      }
+
+      /**
+       * @public
+       * @param options - The options
+       * @returns The URL
+       * @example
+       * connect({ host: "localhost" });
+       */
+      export function connect(options: Options): string {
+        return options.host;
+      }
+    `);
+
+    const result = validateExports(exports, "/");
+
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0].errors).toEqual([{ type: "missing_param", target: "options.host" }]);
+  });
+
+  it("should not ask an interface for the properties of another exported interface that it uses", () => {
+    const exports = createExportDeclarations(`
+      /**
+       * @public
+       * @property id - The id of the user
+       */
+      export interface User {
+        id: string;
+      }
+
+      /**
+       * @public
+       * @property user - The user of the host
+       */
+      export interface Host {
+        user: User;
+      }
+    `);
+
+    expect(validateExports(exports, "/").issues).toEqual([]);
+  });
 });

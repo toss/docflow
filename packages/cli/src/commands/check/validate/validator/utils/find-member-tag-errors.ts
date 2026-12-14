@@ -7,6 +7,7 @@ import { ValidationError } from "../../validate.types.js";
 import {
   collectPropertySignaturePaths,
   collectSelfDocumentedSignaturePaths,
+  IsCheckedOnItsOwn,
 } from "./collect-property-signature-paths.js";
 import { findMissingDocs } from "./find-missing-docs.js";
 import { findUnusedDocs } from "./find-unused-docs.js";
@@ -26,11 +27,15 @@ interface Members {
  */
 export function findMemberTagErrors(
   { owner, properties, methods = [] }: Members,
-  parsedJSDoc: ParsedJSDoc
+  parsedJSDoc: ParsedJSDoc,
+  isCheckedOnItsOwn: IsCheckedOnItsOwn
 ): ValidationError[] {
-  const memberPaths = [...collectPropertySignaturePaths(properties), ...methods.map(method => method.getName())];
+  const memberPaths = [
+    ...collectPropertySignaturePaths(properties, { isCheckedOnItsOwn }),
+    ...methods.map(method => method.getName()),
+  ];
   const pathsWithOwnComment = [
-    ...collectSelfDocumentedSignaturePaths(properties),
+    ...collectSelfDocumentedSignaturePaths(properties, { isCheckedOnItsOwn }),
     ...methods.filter(method => !isEmpty(method.getJsDocs())).map(method => method.getName()),
   ];
 

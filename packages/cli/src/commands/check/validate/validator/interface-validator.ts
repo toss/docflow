@@ -11,6 +11,6 @@ export class InterfaceValidator extends Validator<InterfaceDeclaration> {
       methods: this.node.getMethods(),
     };
 
-    return findMemberTagErrors(members, this.parsedJSDoc);
+    return findMemberTagErrors(members, this.parsedJSDoc, this.isCheckedOnItsOwn);
   }
 }
