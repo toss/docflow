@@ -1,25 +1,33 @@
 import { flatMap } from "es-toolkit";
-import { isEmpty } from "es-toolkit/compat";
-import { Node, PropertySignature } from "ts-morph";
+import { Node, PropertySignature, Type } from "ts-morph";
+
+export interface PathOptions {
+  prefix?: string;
+}
 
 /**
- * Recursively collects dot-separated paths from a PropertySignature.
+ * Collects the dot-separated path of each property, and of the properties below it.
  * Descends into nested type literals and type references to produce paths like "address.street".
  *
  * @example
- * // interface User { address: { street: string; city: string } }
- * collectPropertySignaturePaths(addressProp) // => ["address", "address.street", "address.city"]
+ * // interface User { name: string; address: { street: string; city: string } }
+ * collectPropertySignaturePaths(userProperties) // => ["name", "address", "address.street", "address.city"]
+ * collectPropertySignaturePaths(userProperties, { prefix: "user" }) // => ["user.name", "user.address", ...]
  */
-export function collectPropertySignaturePaths(prop: PropertySignature, prefix = ""): string[] {
-  const name = prop.getName();
-  const fullPath = prefix !== "" ? `${prefix}.${name}` : name;
-  const nestedProps = getNestedProperties(prop);
+export function collectPropertySignaturePaths(
+  properties: PropertySignature[],
+  { prefix = "" }: PathOptions = {}
+): string[] {
+  return flatMap(properties, prop => {
+    const fullPath = joinPath(prefix, prop.getName());
+    const nestedProps = getNestedProperties(prop);
 
-  if (isEmpty(nestedProps)) {
-    return [fullPath];
-  }
+    return [fullPath, ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath })];
+  });
+}
 
-  return [fullPath, ...flatMap(nestedProps, p => collectPropertySignaturePaths(p, fullPath))];
+function joinPath(prefix: string, name: string): string {
+  return prefix !== "" ? `${prefix}.${name}` : name;
 }
 
 function getNestedProperties(prop: PropertySignature): PropertySignature[] {
@@ -30,14 +38,17 @@ function getNestedProperties(prop: PropertySignature): PropertySignature[] {
   }
 
   if (Node.isTypeReference(typeNode)) {
-    return resolveTypeReferenceProperties(prop);
+    return getDeclaredProperties(prop.getType());
   }
 
   return [];
 }
 
-function resolveTypeReferenceProperties(prop: PropertySignature): PropertySignature[] {
-  const type = prop.getType().getNonNullableType();
+/**
+ * Reads the properties of a named type: an interface, or a type alias of an object type.
+ */
+export function getDeclaredProperties(referencedType: Type): PropertySignature[] {
+  const type = referencedType.getNonNullableType();
 
   for (const symbol of [type.getSymbol(), type.getAliasSymbol()]) {
     if (symbol == null) {

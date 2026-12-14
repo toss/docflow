@@ -1,6 +1,5 @@
-import { flatMap } from "es-toolkit";
 import { Node, ParameterDeclaration, PropertySignature } from "ts-morph";
-import { collectPropertySignaturePaths } from "./collect-property-signature-paths.js";
+import { collectPropertySignaturePaths, getDeclaredProperties } from "./collect-property-signature-paths.js";
 
 export interface ParameterPathEntry {
   name: string;
@@ -27,17 +26,14 @@ export interface ParameterPathEntry {
 export function collectParameterPaths(parameters: ParameterDeclaration[]): ParameterPathEntry[] {
   return parameters.map(param => {
     const destructured = Node.isObjectBindingPattern(param.getNameNode());
+    const properties = getParamProperties(param);
 
     if (destructured) {
-      const properties = getParamProperties(param);
-      const paths = flatMap(properties, p => collectPropertySignaturePaths(p));
-
-      return { name: param.getName(), paths, destructured };
+      return { name: param.getName(), paths: collectPropertySignaturePaths(properties), destructured };
     }
 
     const name = param.getName();
-    const properties = getParamProperties(param);
-    const paths = [name, ...flatMap(properties, p => collectPropertySignaturePaths(p, name))];
+    const paths = [name, ...collectPropertySignaturePaths(properties, { prefix: name })];
 
     return { name, paths, destructured };
   });
@@ -51,32 +47,7 @@ function getParamProperties(param: ParameterDeclaration): PropertySignature[] {
   }
 
   if (Node.isTypeReference(typeNode)) {
-    return resolveTypeReferenceProperties(param);
-  }
-
-  return [];
-}
-
-function resolveTypeReferenceProperties(param: ParameterDeclaration): PropertySignature[] {
-  const type = param.getType().getNonNullableType();
-
-  for (const symbol of [type.getSymbol(), type.getAliasSymbol()]) {
-    if (symbol == null) {
-      continue;
-    }
-
-    for (const declaration of symbol.getDeclarations()) {
-      if (Node.isInterfaceDeclaration(declaration)) {
-        return declaration.getProperties().filter(p => Node.isPropertySignature(p));
-      }
-
-      if (Node.isTypeAliasDeclaration(declaration)) {
-        const aliasTypeNode = declaration.getTypeNode();
-        if (Node.isTypeLiteral(aliasTypeNode)) {
-          return aliasTypeNode.getProperties().filter(p => Node.isPropertySignature(p));
-        }
-      }
-    }
+    return getDeclaredProperties(param.getType());
   }
 
   return [];
