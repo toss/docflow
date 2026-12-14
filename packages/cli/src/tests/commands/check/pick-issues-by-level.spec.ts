@@ -14,14 +14,20 @@ const INVALID_RETURNS: ValidationError = { type: "invalid_returns", target: "ret
 const MISSING_EXAMPLE: ValidationError = { type: "missing_example", target: "foo" };
 
 describe("pickIssuesByLevel", () => {
-  it("should use warn for the example rule, and error for the others, by default", () => {
+  it("should use warn for the return type and example rules, and error for the others, by default", () => {
     const { rules } = checkConfigSchema.parse({});
     const issues = [createIssue([MISSING_PUBLIC, UNUSED_PARAM, INVALID_RETURNS, MISSING_EXAMPLE])];
 
-    expect(pickIssuesByLevel(issues, rules, "error")).toEqual([
-      createIssue([MISSING_PUBLIC, UNUSED_PARAM, INVALID_RETURNS]),
-    ]);
-    expect(pickIssuesByLevel(issues, rules, "warn")).toEqual([createIssue([MISSING_EXAMPLE])]);
+    expect(pickIssuesByLevel(issues, rules, "error")).toEqual([createIssue([MISSING_PUBLIC, UNUSED_PARAM])]);
+    expect(pickIssuesByLevel(issues, rules, "warn")).toEqual([createIssue([INVALID_RETURNS, MISSING_EXAMPLE])]);
+  });
+
+  it("should move the return type rule to errors when its level is error", () => {
+    const { rules } = checkConfigSchema.parse({ rules: { returnsType: "error" } });
+    const issues = [createIssue([INVALID_RETURNS])];
+
+    expect(pickIssuesByLevel(issues, rules, "error")).toEqual(issues);
+    expect(pickIssuesByLevel(issues, rules, "warn")).toEqual([]);
   });
 
   it("should move a rule to warnings when its level is warn", () => {
