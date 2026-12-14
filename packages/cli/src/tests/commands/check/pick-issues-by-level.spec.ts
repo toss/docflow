@@ -11,14 +11,17 @@ function createIssue(errors: ValidationError[]): ValidationIssue {
 const MISSING_PUBLIC: ValidationError = { type: "missing_public", target: "foo" };
 const UNUSED_PARAM: ValidationError = { type: "unused_param", target: "a" };
 const INVALID_RETURNS: ValidationError = { type: "invalid_returns", target: "returns" };
+const MISSING_EXAMPLE: ValidationError = { type: "missing_example", target: "foo" };
 
 describe("pickIssuesByLevel", () => {
-  it("should use error for every rule by default", () => {
+  it("should use warn for the example rule, and error for the others, by default", () => {
     const { rules } = checkConfigSchema.parse({});
-    const issues = [createIssue([MISSING_PUBLIC, UNUSED_PARAM, INVALID_RETURNS])];
+    const issues = [createIssue([MISSING_PUBLIC, UNUSED_PARAM, INVALID_RETURNS, MISSING_EXAMPLE])];
 
-    expect(pickIssuesByLevel(issues, rules, "error")).toEqual(issues);
-    expect(pickIssuesByLevel(issues, rules, "warn")).toEqual([]);
+    expect(pickIssuesByLevel(issues, rules, "error")).toEqual([
+      createIssue([MISSING_PUBLIC, UNUSED_PARAM, INVALID_RETURNS]),
+    ]);
+    expect(pickIssuesByLevel(issues, rules, "warn")).toEqual([createIssue([MISSING_EXAMPLE])]);
   });
 
   it("should move a rule to warnings when its level is warn", () => {

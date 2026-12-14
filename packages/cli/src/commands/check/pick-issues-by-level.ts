@@ -11,6 +11,7 @@ const RULE_BY_ERROR_TYPE: Record<ValidationError["type"], keyof CheckRules> = {
   unused_property: "property",
   missing_returns: "returns",
   invalid_returns: "returnsType",
+  missing_example: "example",
 };
 
 export function pickIssuesByLevel(

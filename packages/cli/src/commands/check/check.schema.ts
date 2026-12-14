@@ -9,6 +9,7 @@ const checkRulesSchema = z
     property: ruleLevelSchema.default("error").describe("Missing or unused @property"),
     returns: ruleLevelSchema.default("error").describe("Function that has no @returns"),
     returnsType: ruleLevelSchema.default("error").describe("@returns type that is different from the code"),
+    example: ruleLevelSchema.default("warn").describe("Public function that has no @example"),
   })
   .default({});
 

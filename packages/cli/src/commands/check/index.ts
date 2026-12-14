@@ -142,5 +142,7 @@ function formatErrorMessage(error: ValidationError): string {
       return "missing @returns";
     case "invalid_returns":
       return error.message ?? "invalid @returns";
+    case "missing_example":
+      return "missing @example";
   }
 }

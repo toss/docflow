@@ -5,7 +5,8 @@ type ValidationErrorType =
   | "missing_property"
   | "unused_property"
   | "missing_returns"
-  | "invalid_returns";
+  | "invalid_returns"
+  | "missing_example";
 
 export interface ValidationError {
   type: ValidationErrorType;

@@ -29,6 +29,8 @@ describe("validateExports", () => {
        * @public
        * @param a - First
        * @returns The sum
+       * @example
+       * add(1);
        */
       export function add(a: number): number { return a; }
     `);
@@ -36,6 +38,22 @@ describe("validateExports", () => {
     const result = validateExports(exports, "/");
 
     expect(result.issues).toHaveLength(0);
+  });
+
+  it("should detect missing @example for public functions", () => {
+    const exports = createExportDeclarations(`
+      /**
+       * @public
+       * @param a - First
+       * @returns The sum
+       */
+      export function add(a: number): number { return a; }
+    `);
+
+    const result = validateExports(exports, "/");
+
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0].errors).toEqual([{ type: "missing_example", target: "add" }]);
   });
 
   it("should detect missing @public tag", () => {
@@ -97,6 +115,8 @@ describe("validateExports", () => {
        * @public
        * @param a - First
        * @returns The result
+       * @example
+       * good(1);
        */
       export function good(a: number): number { return a; }
 
