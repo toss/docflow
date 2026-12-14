@@ -672,6 +672,70 @@ describe("FunctionValidator", () => {
     });
   });
 
+  describe("function that returns nothing", () => {
+    function validateFunction(code: string, name = "run") {
+      const fn = createTSSourceFile(code).getFunctionOrThrow(name);
+
+      return new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+    }
+
+    it("should not require @returns when the function returns void", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         */
+        export function run(): void {}
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should not require @returns when an async function returns nothing", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         */
+        export async function run(): Promise<void> {}
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should still require @returns when the function returns a value", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         */
+        export function run(): number {
+          return 1;
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_returns", target: "returns" }]);
+    });
+
+    it("should require @returns when one of the overloads returns a value", () => {
+      const firstOverload = createTSSourceFile(`
+        /**
+         * @public
+         * @param value - The value
+         */
+        export function run(): void;
+        export function run(value: number): number;
+        export function run(value?: number): number | void {
+          return value;
+        }
+      `)
+        .getFunctionOrThrow("run")
+        .getOverloads()[0];
+      assert(firstOverload != null, "Expected an overload");
+
+      const result = new FunctionValidator(firstOverload, parseJSDocFromNode(firstOverload)).validate();
+
+      expect(result.errors).toEqual([{ type: "missing_returns", target: "returns" }]);
+    });
+  });
+
   describe("return type that TypeScript cannot read", () => {
     function validateFunction(code: string) {
       const fn = createTSSourceFile(code).getFunctions()[0];

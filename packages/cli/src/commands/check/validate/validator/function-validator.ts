@@ -11,7 +11,7 @@ import {
   getSignatureWithEveryParameter,
 } from "./utils/function-signatures.js";
 import { collectParameterNamesToDescribe, isNameOnParameterType } from "./utils/parameter-names.js";
-import { describeReturnTypeMismatch } from "./utils/return-rules.js";
+import { describeReturnTypeMismatch, returnsNothing } from "./utils/return-rules.js";
 import { Validator } from "./validator.js";
 
 export class FunctionValidator extends Validator<FunctionLikeNode> {
@@ -37,7 +37,7 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
     const jsDocReturns = this.parsedJSDoc.returns;
 
     if (jsDocReturns == null) {
-      return [{ type: "missing_returns", target: "returns" }];
+      return returnTypes.every(returnsNothing) ? [] : [{ type: "missing_returns", target: "returns" }];
     }
 
     // The JSDoc has one `@returns`, so its type is correct when one of the signatures returns it.
