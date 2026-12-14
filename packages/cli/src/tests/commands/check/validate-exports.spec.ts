@@ -268,4 +268,64 @@ describe("validateExports", () => {
 
     expect(validateExports(exports, "/").issues).toEqual([]);
   });
+
+  // These three rules were decided on purpose. Do not add an exception without a new decision.
+  describe("rules without exceptions", () => {
+    it("should require @public for a deprecated declaration", () => {
+      const exports = createExportDeclarations(`
+        /**
+         * @deprecated Use connect.
+         */
+        export function open(): void {}
+      `);
+
+      const result = validateExports(exports, "/");
+
+      expect(result.issues).toHaveLength(1);
+      expect(result.issues[0].errors).toEqual([{ type: "missing_public", target: "open" }]);
+    });
+
+    it("should require @returns for a function that returns a value, also when it is a component", () => {
+      const exports = createExportDeclarations(`
+        /**
+         * @public
+         * @example
+         * Page();
+         */
+        export function Page() {
+          return { type: "div" };
+        }
+      `);
+
+      const result = validateExports(exports, "/");
+
+      expect(result.issues).toHaveLength(1);
+      expect(result.issues[0].errors).toEqual([{ type: "missing_returns", target: "returns" }]);
+    });
+
+    it("should require the @example tag when the description has a code block but no tag", () => {
+      const exports = createExportDeclarations(`
+        /**
+         * @public
+         * @description
+         * Adds one.
+         *
+         * \`\`\`typescript
+         * addOne(1);
+         * \`\`\`
+         *
+         * @param value - The number
+         * @returns The next number
+         */
+        export function addOne(value: number): number {
+          return value + 1;
+        }
+      `);
+
+      const result = validateExports(exports, "/");
+
+      expect(result.issues).toHaveLength(1);
+      expect(result.issues[0].errors).toEqual([{ type: "missing_example", target: "addOne" }]);
+    });
+  });
 });
