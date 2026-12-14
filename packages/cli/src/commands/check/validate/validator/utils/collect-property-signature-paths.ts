@@ -72,7 +72,14 @@ function getNestedProperties(prop: PropertySignature): PropertySignature[] {
 }
 
 /**
- * Reads the properties of a named type: an interface, or a type alias of an object type.
+ * Reads the properties of a named type that must be described where the type is used.
+ *
+ * A type from a library or from TypeScript itself is not opened. Its properties are not ours to document.
+ *
+ * @example
+ * // interface Options { host: string }   declared in the project
+ * getDeclaredProperties(optionsType) // => [host]
+ * getDeclaredProperties(responseType) // => []   `Response` comes from the browser types
  */
 export function getDeclaredProperties(referencedType: Type): PropertySignature[] {
   const type = referencedType.getNonNullableType();
@@ -82,7 +89,7 @@ export function getDeclaredProperties(referencedType: Type): PropertySignature[]
       continue;
     }
 
-    for (const declaration of symbol.getDeclarations()) {
+    for (const declaration of symbol.getDeclarations().filter(isDeclaredInProject)) {
       if (Node.isInterfaceDeclaration(declaration)) {
         return declaration.getProperties().filter(p => Node.isPropertySignature(p));
       }
@@ -97,4 +104,12 @@ export function getDeclaredProperties(referencedType: Type): PropertySignature[]
   }
 
   return [];
+}
+
+function isDeclaredInProject(declaration: Node): boolean {
+  const sourceFile = declaration.getSourceFile();
+  const program = sourceFile.getProject().getProgram().compilerObject;
+  const isTypeScriptLibrary = program.isSourceFileDefaultLibrary(sourceFile.compilerNode);
+
+  return !isTypeScriptLibrary && !sourceFile.isFromExternalLibrary() && !sourceFile.isInNodeModules();
 }

@@ -671,4 +671,67 @@ describe("FunctionValidator", () => {
       expect(result.errors).toContainEqual({ type: "missing_param", target: "b" });
     });
   });
+
+  describe("param with a type from outside the project", () => {
+    function validateFunction(code: string) {
+      const fn = createTSSourceFile(code).getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      return new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+    }
+
+    it("should not ask for the properties of a browser type", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         * @param response - The response to parse
+         * @returns The body
+         */
+        export function parseResponse(response: Response): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should not ask for the properties of an array", () => {
+      const result = validateFunction(`
+        interface Options {
+          ignoreErrors: Array<string>;
+        }
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.ignoreErrors - The errors to ignore
+         * @returns The config
+         */
+        export function buildConfig(options: Options): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should still ask for the properties of a type that the project declares", () => {
+      const result = validateFunction(`
+        interface Options {
+          host: string;
+        }
+
+        /**
+         * @public
+         * @param options - The options
+         * @returns The URL
+         */
+        export function connect(options: Options): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_param", target: "options.host" }]);
+    });
+  });
 });

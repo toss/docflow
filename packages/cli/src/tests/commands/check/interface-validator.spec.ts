@@ -561,4 +561,23 @@ describe("InterfaceValidator", () => {
       expect(result.errors).toEqual([{ type: "missing_property", target: "env" }]);
     });
   });
+
+  describe("property with a type from outside the project", () => {
+    it("should not ask for the properties of a browser type", () => {
+      const iface = createTSSourceFile(`
+        /**
+         * @public
+         * @property signal - The signal that cancels the request
+         */
+        export interface Request {
+          signal: AbortSignal;
+        }
+      `).getInterfaces()[0];
+      assert(iface != null, "Expected interface");
+
+      const result = new InterfaceValidator(iface, parseJSDocFromNode(iface)).validate();
+
+      expect(result.errors).toEqual([]);
+    });
+  });
 });
