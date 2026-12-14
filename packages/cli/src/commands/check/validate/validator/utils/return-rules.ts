@@ -19,6 +19,12 @@ export function describeReturnTypeMismatch(jsDocType: string, codeType: Type | u
 
   const codeTypeText = codeType.getText();
 
+  // `any` mostly means that TypeScript could not read a type, for example one from a package.
+  const hasUnreadPart = /\bany\b/.test(codeTypeText);
+  if (hasUnreadPart) {
+    return null;
+  }
+
   return isSameType(jsDocType, codeTypeText) ? null : `Expected ${jsDocType}, got ${codeTypeText}`;
 }
 

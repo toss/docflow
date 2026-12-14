@@ -672,6 +672,63 @@ describe("FunctionValidator", () => {
     });
   });
 
+  describe("return type that TypeScript cannot read", () => {
+    function validateFunction(code: string) {
+      const fn = createTSSourceFile(code).getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      return new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+    }
+
+    it("should not compare when the code type is any", () => {
+      const result = validateFunction(`
+        declare const render: any;
+
+        /**
+         * @public
+         * @returns {JSX.Element} The element
+         */
+        export function Page() {
+          return render();
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should not compare when a part of the code type is any", () => {
+      const result = validateFunction(`
+        declare const fetchServer: any;
+
+        /**
+         * @public
+         * @returns {Promise<Server>} The server
+         */
+        export async function createServer() {
+          return fetchServer();
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should still compare when the code type is known", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         * @returns {string} The count
+         */
+        export function count(): number {
+          return 1;
+        }
+      `);
+
+      expect(result.errors).toEqual([
+        { type: "invalid_returns", target: "returns", message: "Expected string, got number" },
+      ]);
+    });
+  });
+
   describe("param with a type from outside the project", () => {
     function validateFunction(code: string) {
       const fn = createTSSourceFile(code).getFunctions()[0];
