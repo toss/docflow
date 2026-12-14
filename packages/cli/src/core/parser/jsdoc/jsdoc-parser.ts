@@ -16,6 +16,9 @@ import {
 
 const LANGUAGE = "tsx";
 
+// JSDoc defines `@return` as a synonym of `@returns`.
+const RETURN_TAG_NAMES = ["returns", "return"];
+
 export class JSDocParser {
   parse(jsDoc: JSDoc): ParsedJSDoc {
     if (!jsDoc) {
@@ -245,7 +248,7 @@ export class JSDocParser {
   }
 
   private extractReturns(block: commentParser.Block): ReturnData | undefined {
-    const returnTag = block.tags.find(tag => tag.tag === "returns");
+    const returnTag = block.tags.find(tag => RETURN_TAG_NAMES.includes(tag.tag));
     if (!returnTag) return undefined;
 
     const propertyTags = block.tags.filter(tag => tag.tag === "property");
