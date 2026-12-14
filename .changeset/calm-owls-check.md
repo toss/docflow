@@ -24,5 +24,6 @@
 
 - `check`: a `@returns` type that differs from the code is now a warning, because `rules.returnsType` defaults to `"warn"`. Set it to `"error"` to make `check` fail as before
 - `check`: a function that returns nothing (`void`, `undefined`, `never`, `Promise<void>`) does not need a `@returns` tag
+- `check`: a method of an object type (`type A = { run(): void }`) needs a `@property` tag, as a method of an interface does
 - `check`: the parameters of an overloaded function are compared with the implementation, which has the parameters of every overload
 - `check`: the properties of a type that an entry point exports are required at the type only, not again at each function or type that uses it

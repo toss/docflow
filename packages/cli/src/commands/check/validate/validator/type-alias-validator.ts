@@ -14,6 +14,7 @@ export class TypeAliasValidator extends Validator<TypeAliasDeclaration> {
     const members = {
       owner: this.node,
       properties: typeNode.getProperties().filter(p => Node.isPropertySignature(p)),
+      methods: typeNode.getMethods(),
     };
 
     return findMemberTagErrors(members, this.parsedJSDoc, this.isCheckedOnItsOwn);

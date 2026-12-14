@@ -419,4 +419,43 @@ describe("TypeAliasValidator", () => {
       expect(result.errors).toEqual([{ type: "missing_property", target: "env" }]);
     });
   });
+
+  describe("methods", () => {
+    it("should require @property for a method, as an interface does", () => {
+      const sourceFile = createTSSourceFile(`
+        /**
+         * @public
+         * @property name - The name
+         */
+        export type Person = {
+          name: string;
+          greet(): void;
+        };
+      `);
+
+      const typeAlias = sourceFile.getTypeAliasOrThrow("Person");
+      const result = new TypeAliasValidator(typeAlias, parseJSDocFromNode(typeAlias)).validate();
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "greet" }]);
+    });
+
+    it("should accept a method that has its own JSDoc", () => {
+      const sourceFile = createTSSourceFile(`
+        /**
+         * @public
+         * @property name - The name
+         */
+        export type Person = {
+          name: string;
+          /** Says hello. */
+          greet(): void;
+        };
+      `);
+
+      const typeAlias = sourceFile.getTypeAliasOrThrow("Person");
+      const result = new TypeAliasValidator(typeAlias, parseJSDocFromNode(typeAlias)).validate();
+
+      expect(result.errors).toEqual([]);
+    });
+  });
 });
