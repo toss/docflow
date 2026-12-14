@@ -1,5 +1,5 @@
 ---
-"docflow": patch
+"docflow": minor
 ---
 
 ### Features
