@@ -379,4 +379,44 @@ describe("TypeAliasValidator", () => {
       expect(result.errors).toHaveLength(0);
     });
   });
+
+  describe("properties that have their own JSDoc", () => {
+    function validateTypeAlias(code: string) {
+      const typeAlias = createTSSourceFile(code).getTypeAliases()[0];
+      assert(typeAlias != null, "Expected type alias");
+
+      return new TypeAliasValidator(typeAlias, parseJSDocFromNode(typeAlias)).validate();
+    }
+
+    it("should accept a property that has its own JSDoc", () => {
+      const result = validateTypeAlias(`
+        /**
+         * @public
+         */
+        export type Options = {
+          /** The environment. */
+          env: string;
+          root: string;
+        };
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "root" }]);
+    });
+
+    it("should require @property when @signature replaces the signature from the code", () => {
+      const result = validateTypeAlias(`
+        /**
+         * @public
+         * @signature
+         * type Options = { env: string }
+         */
+        export type Options = {
+          /** The environment. */
+          env: string;
+        };
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "env" }]);
+    });
+  });
 });

@@ -1,8 +1,13 @@
+import { difference } from "es-toolkit";
+import { isEmpty } from "es-toolkit/compat";
 import { InterfaceDeclaration, MethodSignature, PropertySignature, TypeAliasDeclaration } from "ts-morph";
 import { getJSDocPropertyNames } from "../../../../../core/parser/jsdoc/jsdoc-utils.js";
 import { ParsedJSDoc } from "../../../../../core/types/parser.types.js";
 import { ValidationError } from "../../validate.types.js";
-import { collectPropertySignaturePaths } from "./collect-property-signature-paths.js";
+import {
+  collectPropertySignaturePaths,
+  collectSelfDocumentedSignaturePaths,
+} from "./collect-property-signature-paths.js";
 import { findMissingDocs } from "./find-missing-docs.js";
 import { findUnusedDocs } from "./find-unused-docs.js";
 
@@ -15,7 +20,7 @@ interface Members {
 /**
  * Compares the members of an interface or an object type with the `@property` tags of its JSDoc.
  *
- * - A member needs a `@property` tag.
+ * - A member needs a `@property` tag, unless the generated document already shows a comment for it.
  * - A `@property` tag is unused when the code does not have that member.
  */
 export function findMemberTagErrors(
@@ -23,11 +28,20 @@ export function findMemberTagErrors(
   parsedJSDoc: ParsedJSDoc
 ): ValidationError[] {
   const memberPaths = [...collectPropertySignaturePaths(properties), ...methods.map(method => method.getName())];
+  const pathsWithOwnComment = [
+    ...collectSelfDocumentedSignaturePaths(properties),
+    ...methods.filter(method => !isEmpty(method.getJsDocs())).map(method => method.getName()),
+  ];
+
+  // `build` prints the members with their comments in the signature, unless @signature replaces it.
+  const isSignatureFromCode = parsedJSDoc.signature == null;
+  const pathsShownWithComment = isSignatureFromCode ? pathsWithOwnComment : [];
+  const pathsThatNeedPropertyTag = difference(memberPaths, pathsShownWithComment);
 
   const jsDocNames = getJSDocPropertyNames(parsedJSDoc.properties ?? []);
 
   return [
-    ...findMissingDocs({ codeSymbols: memberPaths, jsDocNames, errorType: "missing_property" }),
+    ...findMissingDocs({ codeSymbols: pathsThatNeedPropertyTag, jsDocNames, errorType: "missing_property" }),
     ...findUnusedDocs({ codeSymbols: memberPaths, jsDocNames, errorType: "unused_property" }),
   ];
 }

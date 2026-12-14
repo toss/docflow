@@ -457,4 +457,108 @@ describe("InterfaceValidator", () => {
       expect(result.errors).toHaveLength(0);
     });
   });
+
+  describe("members that have their own JSDoc", () => {
+    function validateInterface(code: string) {
+      const iface = createTSSourceFile(code).getInterfaces()[0];
+      assert(iface != null, "Expected interface");
+
+      return new InterfaceValidator(iface, parseJSDocFromNode(iface)).validate();
+    }
+
+    it("should accept a property that has its own JSDoc", () => {
+      const result = validateInterface(`
+        /**
+         * @public
+         */
+        export interface Options {
+          /** The environment. */
+          env: string;
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should still report a property that has no JSDoc and no @property", () => {
+      const result = validateInterface(`
+        /**
+         * @public
+         */
+        export interface Options {
+          /** The environment. */
+          env: string;
+          root: string;
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "root" }]);
+    });
+
+    it("should accept everything below a property that has its own JSDoc", () => {
+      const result = validateInterface(`
+        /**
+         * @public
+         */
+        export interface Options {
+          /** The service names. */
+          service: {
+            name: string;
+            koreanName: string;
+          };
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should accept a nested property that has its own JSDoc", () => {
+      const result = validateInterface(`
+        /**
+         * @public
+         * @property service - The service names
+         */
+        export interface Options {
+          service: {
+            /** The English name. */
+            name: string;
+            koreanName: string;
+          };
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "service.koreanName" }]);
+    });
+
+    it("should accept a method that has its own JSDoc", () => {
+      const result = validateInterface(`
+        /**
+         * @public
+         */
+        export interface Logger {
+          /** Writes a log. */
+          log(message: string): void;
+          flush(): void;
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "flush" }]);
+    });
+
+    it("should require @property when @signature replaces the signature from the code", () => {
+      const result = validateInterface(`
+        /**
+         * @public
+         * @signature
+         * interface Options { env: string }
+         */
+        export interface Options {
+          /** The environment. */
+          env: string;
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "missing_property", target: "env" }]);
+    });
+  });
 });

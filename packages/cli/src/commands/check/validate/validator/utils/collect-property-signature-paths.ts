@@ -1,4 +1,5 @@
 import { flatMap } from "es-toolkit";
+import { isEmpty } from "es-toolkit/compat";
 import { Node, PropertySignature, Type } from "ts-morph";
 
 export interface PathOptions {
@@ -23,6 +24,32 @@ export function collectPropertySignaturePaths(
     const nestedProps = getNestedProperties(prop);
 
     return [fullPath, ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath })];
+  });
+}
+
+/**
+ * Collects the paths of properties that have a JSDoc block of their own.
+ * Such a property covers everything below it, so the nested paths are included too.
+ *
+ * @example
+ * // interface Options { /** The host. *\/ host: string; db: { /** The port. *\/ port: number; name: string } }
+ * collectSelfDocumentedSignaturePaths(properties) // => ["host", "db.port"]
+ */
+export function collectSelfDocumentedSignaturePaths(
+  properties: PropertySignature[],
+  { prefix = "" }: PathOptions = {}
+): string[] {
+  return flatMap(properties, prop => {
+    const hasOwnJSDoc = !isEmpty(prop.getJsDocs());
+
+    if (hasOwnJSDoc) {
+      return collectPropertySignaturePaths([prop], { prefix });
+    }
+
+    const fullPath = joinPath(prefix, prop.getName());
+    const nestedProps = getNestedProperties(prop);
+
+    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath });
   });
 }
 
