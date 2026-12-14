@@ -734,4 +734,111 @@ describe("FunctionValidator", () => {
       expect(result.errors).toEqual([{ type: "missing_param", target: "options.host" }]);
     });
   });
+
+  describe("param whose type gets properties from another type", () => {
+    function validateFunction(code: string) {
+      const fn = createTSSourceFile(code).getFunctions()[0];
+      assert(fn != null, "Expected function");
+
+      return new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
+    }
+
+    it("should accept a description of an inherited property", () => {
+      const result = validateFunction(`
+        interface BaseOptions {
+          domain: string;
+        }
+        interface ConfigOptions extends BaseOptions {}
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.domain - The domain
+         * @returns The config
+         */
+        export function createConfig(options: ConfigOptions): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should accept a description of a property of an intersection type", () => {
+      const result = validateFunction(`
+        interface Options {
+          timeout: number;
+        }
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.timeout - The timeout
+         * @param options.suspense - To suspend or not
+         * @returns The user
+         */
+        export function useUser(options: Options & { suspense?: boolean }): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should accept a description of a property of a utility type", () => {
+      const result = validateFunction(`
+        interface FetchOptions {
+          baseUrl: string;
+          timeout: number;
+        }
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.baseUrl - The base URL
+         * @returns The storage
+         */
+        export function useStorage(options: Omit<FetchOptions, "timeout">): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should still report a name that the type does not have", () => {
+      const result = validateFunction(`
+        interface BaseOptions {
+          domain: string;
+        }
+        interface ConfigOptions extends BaseOptions {}
+
+        /**
+         * @public
+         * @param options - The options
+         * @param options.port - The port
+         * @returns The config
+         */
+        export function createConfig(options: ConfigOptions): string {
+          return "";
+        }
+      `);
+
+      expect(result.errors).toEqual([{ type: "unused_param", target: "options.port" }]);
+    });
+
+    it("should not report a name as unused when the type is any", () => {
+      const result = validateFunction(`
+        /**
+         * @public
+         * @param options - The options
+         * @param options.icon - The icon
+         * @returns Nothing
+         */
+        export function showToast(options: any): void {}
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+  });
 });

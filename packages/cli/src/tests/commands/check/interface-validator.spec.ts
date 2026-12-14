@@ -580,4 +580,45 @@ describe("InterfaceValidator", () => {
       expect(result.errors).toEqual([]);
     });
   });
+
+  describe("inherited properties", () => {
+    function validateLastInterface(code: string) {
+      const iface = createTSSourceFile(code).getInterfaces().at(-1);
+      assert(iface != null, "Expected interface");
+
+      return new InterfaceValidator(iface, parseJSDocFromNode(iface)).validate();
+    }
+
+    it("should accept a description of an inherited property", () => {
+      const result = validateLastInterface(`
+        interface DeviceContact {
+          contactId: string;
+        }
+
+        /**
+         * @public
+         * @property contactId - The id of the contact
+         */
+        export interface DisposableDeviceContact extends DeviceContact {}
+      `);
+
+      expect(result.errors).toEqual([]);
+    });
+
+    it("should still report a name that the interface does not have", () => {
+      const result = validateLastInterface(`
+        interface DeviceContact {
+          contactId: string;
+        }
+
+        /**
+         * @public
+         * @property displayName - The name
+         */
+        export interface DisposableDeviceContact extends DeviceContact {}
+      `);
+
+      expect(result.errors).toEqual([{ type: "unused_property", target: "displayName" }]);
+    });
+  });
 });

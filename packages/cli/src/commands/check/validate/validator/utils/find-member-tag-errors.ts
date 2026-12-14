@@ -10,6 +10,7 @@ import {
 } from "./collect-property-signature-paths.js";
 import { findMissingDocs } from "./find-missing-docs.js";
 import { findUnusedDocs } from "./find-unused-docs.js";
+import { hasPropertyPath } from "./has-property-path.js";
 
 interface Members {
   owner: InterfaceDeclaration | TypeAliasDeclaration;
@@ -24,7 +25,7 @@ interface Members {
  * - A `@property` tag is unused when the code does not have that member.
  */
 export function findMemberTagErrors(
-  { properties, methods = [] }: Members,
+  { owner, properties, methods = [] }: Members,
   parsedJSDoc: ParsedJSDoc
 ): ValidationError[] {
   const memberPaths = [...collectPropertySignaturePaths(properties), ...methods.map(method => method.getName())];
@@ -39,9 +40,12 @@ export function findMemberTagErrors(
   const pathsThatNeedPropertyTag = difference(memberPaths, pathsShownWithComment);
 
   const jsDocNames = getJSDocPropertyNames(parsedJSDoc.properties ?? []);
+  const existsOnType = (jsDocName: string) => hasPropertyPath(owner.getType(), jsDocName.split("."), owner);
 
   return [
     ...findMissingDocs({ codeSymbols: pathsThatNeedPropertyTag, jsDocNames, errorType: "missing_property" }),
-    ...findUnusedDocs({ codeSymbols: memberPaths, jsDocNames, errorType: "unused_property" }),
+    ...findUnusedDocs({ codeSymbols: memberPaths, jsDocNames, errorType: "unused_property" }).filter(
+      error => !existsOnType(error.target)
+    ),
   ];
 }

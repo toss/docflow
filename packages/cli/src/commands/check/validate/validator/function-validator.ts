@@ -4,7 +4,7 @@ import { collectParameterPaths } from "./utils/collect-parameter-paths.js";
 import { findMissingDocs } from "./utils/find-missing-docs.js";
 import { findUnusedDocs } from "./utils/find-unused-docs.js";
 import { FunctionLikeNode, getParameters, getReturnType } from "./utils/function-signatures.js";
-import { collectParameterNamesToDescribe } from "./utils/parameter-names.js";
+import { collectParameterNamesToDescribe, isNameOnParameterType } from "./utils/parameter-names.js";
 import { describeReturnTypeMismatch } from "./utils/return-rules.js";
 import { Validator } from "./validator.js";
 
@@ -19,7 +19,9 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
     const namesToDescribe = collectParameterNamesToDescribe(collectParameterPaths(parameters), jsDocNames);
 
     const missing = findMissingDocs({ codeSymbols: namesToDescribe, jsDocNames, errorType: "missing_param" });
-    const unused = findUnusedDocs({ codeSymbols: namesToDescribe, jsDocNames, errorType: "unused_param" });
+    const unused = findUnusedDocs({ codeSymbols: namesToDescribe, jsDocNames, errorType: "unused_param" }).filter(
+      error => !isNameOnParameterType(parameters, error.target)
+    );
 
     return [...missing, ...unused];
   }
