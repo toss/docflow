@@ -10,9 +10,14 @@ export type IsCheckedOnItsOwn = (declaration: Node) => boolean;
 
 export const NOTHING_IS_CHECKED_ON_ITS_OWN: IsCheckedOnItsOwn = () => false;
 
-export interface PathOptions {
-  prefix?: string;
+interface OpenOptions {
   isCheckedOnItsOwn?: IsCheckedOnItsOwn;
+  /** The types that hold the properties above. A type that refers to itself is not opened again below itself. */
+  visitedTypes?: Node[];
+}
+
+export interface PathOptions extends OpenOptions {
+  prefix?: string;
 }
 
 /**
@@ -26,18 +31,15 @@ export interface PathOptions {
  */
 export function collectPropertySignaturePaths(
   properties: PropertySignature[],
-  { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN }: PathOptions = {}
+  { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN, visitedTypes = [] }: PathOptions = {}
 ): string[] {
-  const isCheckedBelow = alsoCheckingTheirType(properties, isCheckedOnItsOwn);
+  const openOptions = { isCheckedOnItsOwn, visitedTypes: addHoldingType(visitedTypes, properties) };
 
   return flatMap(properties, prop => {
     const fullPath = joinPath(prefix, prop.getName());
-    const nestedProps = getNestedProperties(prop, isCheckedBelow);
+    const nestedProps = getNestedProperties(prop, openOptions);
 
-    return [
-      fullPath,
-      ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn: isCheckedBelow }),
-    ];
+    return [fullPath, ...collectPropertySignaturePaths(nestedProps, { prefix: fullPath, ...openOptions })];
   });
 }
 
@@ -51,48 +53,40 @@ export function collectPropertySignaturePaths(
  */
 export function collectSelfDocumentedSignaturePaths(
   properties: PropertySignature[],
-  { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN }: PathOptions = {}
+  { prefix = "", isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN, visitedTypes = [] }: PathOptions = {}
 ): string[] {
-  const isCheckedBelow = alsoCheckingTheirType(properties, isCheckedOnItsOwn);
+  const openOptions = { isCheckedOnItsOwn, visitedTypes: addHoldingType(visitedTypes, properties) };
 
   return flatMap(properties, prop => {
     const hasOwnJSDoc = !isEmpty(prop.getJsDocs());
 
     if (hasOwnJSDoc) {
-      return collectPropertySignaturePaths([prop], { prefix, isCheckedOnItsOwn });
+      return collectPropertySignaturePaths([prop], { prefix, isCheckedOnItsOwn, visitedTypes });
     }
 
     const fullPath = joinPath(prefix, prop.getName());
-    const nestedProps = getNestedProperties(prop, isCheckedBelow);
+    const nestedProps = getNestedProperties(prop, openOptions);
 
-    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath, isCheckedOnItsOwn: isCheckedBelow });
+    return collectSelfDocumentedSignaturePaths(nestedProps, { prefix: fullPath, ...openOptions });
   });
 }
 
 /**
- * Below some properties, the type that holds them counts as checked, so it is not opened again.
- * This stops a type that refers to itself, like `interface TreeNode { parent?: TreeNode }`.
+ * Adds the type that holds the properties: an interface, or a type alias of an object type.
+ * Below these properties, that type is not opened again.
  */
-function alsoCheckingTheirType(
-  properties: PropertySignature[],
-  isCheckedOnItsOwn: IsCheckedOnItsOwn
-): IsCheckedOnItsOwn {
-  // The properties are in an interface, or in the object type of a type alias.
+function addHoldingType(visitedTypes: Node[], properties: PropertySignature[]): Node[] {
   const holder = properties[0]?.getParent();
   const holdingType = Node.isTypeLiteral(holder) ? holder.getParent() : holder;
 
-  if (holdingType == null) {
-    return isCheckedOnItsOwn;
-  }
-
-  return declaration => declaration === holdingType || isCheckedOnItsOwn(declaration);
+  return holdingType != null ? [...visitedTypes, holdingType] : visitedTypes;
 }
 
 function joinPath(prefix: string, name: string): string {
   return prefix !== "" ? `${prefix}.${name}` : name;
 }
 
-function getNestedProperties(prop: PropertySignature, isCheckedOnItsOwn: IsCheckedOnItsOwn): PropertySignature[] {
+function getNestedProperties(prop: PropertySignature, openOptions: OpenOptions): PropertySignature[] {
   const typeNode = prop.getTypeNode();
 
   if (Node.isTypeLiteral(typeNode)) {
@@ -100,7 +94,7 @@ function getNestedProperties(prop: PropertySignature, isCheckedOnItsOwn: IsCheck
   }
 
   if (Node.isTypeReference(typeNode)) {
-    return getDeclaredProperties(prop.getType(), isCheckedOnItsOwn);
+    return getDeclaredProperties(prop.getType(), openOptions);
   }
 
   return [];
@@ -109,9 +103,10 @@ function getNestedProperties(prop: PropertySignature, isCheckedOnItsOwn: IsCheck
 /**
  * Reads the properties of a named type that must be described where the type is used.
  *
- * Two kinds of type are not opened:
+ * Three kinds of type are not opened:
  * - A type from a library or from TypeScript itself. Its properties are not ours to document.
  * - A type that is checked on its own. Its properties are described there.
+ * - A type that holds the properties above. This stops a type that refers to itself.
  *
  * @example
  * // interface Options { host: string }   declared in the project, used only by one function
@@ -120,10 +115,11 @@ function getNestedProperties(prop: PropertySignature, isCheckedOnItsOwn: IsCheck
  */
 export function getDeclaredProperties(
   referencedType: Type,
-  isCheckedOnItsOwn: IsCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN
+  { isCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN, visitedTypes = [] }: OpenOptions = {}
 ): PropertySignature[] {
   const type = referencedType.getNonNullableType();
-  const isDescribedHere = (declaration: Node) => isDeclaredInProject(declaration) && !isCheckedOnItsOwn(declaration);
+  const isDescribedHere = (declaration: Node) =>
+    isDeclaredInProject(declaration) && !isCheckedOnItsOwn(declaration) && !visitedTypes.includes(declaration);
 
   for (const symbol of [type.getSymbol(), type.getAliasSymbol()]) {
     if (symbol == null) {

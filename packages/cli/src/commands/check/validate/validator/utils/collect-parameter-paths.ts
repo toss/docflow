@@ -83,7 +83,7 @@ function getParamProperties(param: ParameterDeclaration, isCheckedOnItsOwn: IsCh
   }
 
   if (Node.isTypeReference(typeNode)) {
-    return getDeclaredProperties(param.getType(), isCheckedOnItsOwn);
+    return getDeclaredProperties(param.getType(), { isCheckedOnItsOwn });
   }
 
   return [];
