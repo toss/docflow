@@ -310,6 +310,24 @@ docs/
 
 설정하지 않으면 `package.json`의 `main` 또는 `exports` 필드에서 자동으로 감지해요. 둘 다 없으면 `["index.ts"]`를 기본값으로 사용해요. 이 명령어는 public export이지만 `@public` 태그가 없는 컴포넌트들을 찾아서 알려줘요.
 
+### `rules`
+
+규칙마다 수준을 정해요. `"off"`, `"warn"`(알리지만 종료 코드는 바뀌지 않음), `"error"`(종료 코드 1) 중 하나예요.
+
+```js
+{
+  commands: {
+    check: {
+      rules: {
+        public: "warn";
+      } // 선택사항
+    }
+  }
+}
+```
+
+규칙은 `public`, `param`, `property`, `returns`(기본값 `"error"`)와 `example`(기본값 `"warn"`)이 있어요. 규칙마다 무엇을 알리는지는 [check 명령어 문서](/ko/command/check#rules)를 참고하세요.
+
 ## commands.generate 설정
 
 ### `jsdoc` 설정

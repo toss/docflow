@@ -43,21 +43,80 @@ export default {
 
 - **함수 선언** (`function`, 화살표 함수, 함수 표현식): `@param`, `@returns` 태그를 검증해요.
 - **인터페이스** (`interface`): 프로퍼티와 메서드에 대한 `@property` 태그를 검증해요.
-- **타입 별칭** (`type`): 객체 타입 리터럴의 프로퍼티에 대한 `@property` 태그를 검증해요.
+- **타입 별칭** (`type`): 객체 타입 리터럴의 프로퍼티와 메서드에 대한 `@property` 태그를 검증해요.
 - **객체 리터럴** (`const obj = { ... }`): 프로퍼티에 대한 `@property` 태그를 검증해요.
 
-함수는 이렇게 읽어요.
+#### JSDoc 쓰는 법
 
-- **오버로드 함수**: 함수 하나로 검사해요. JSDoc은 어느 선언에 있어도 돼요. 파라미터는 구현부와 비교해요. 구현부에는 모든 오버로드의 파라미터가 들어 있어요.
-- **구조 분해 파라미터**: 속성 이름으로 하나씩 적거나(`@param baseUrl`), 객체에 이름을 붙여 한 객체로 적으면 돼요(`@param options`, `@param options.baseUrl`). 설명이 하나도 없으면 속성마다 누락으로 알려요. 나머지 요소(`{ baseUrl, ...rest }`)는 타입을 보고 거기에 담기는 속성을 찾아서 그 속성들을 요구해요. 패키지에서 온 타입처럼 속성을 알 수 없을 때는 나머지 요소 자체의 설명(`@param rest`)을 요구해요.
-- **프로젝트 밖의 타입**: 파라미터의 속성은 그 타입을 프로젝트가 선언했을 때만 요구해요. 라이브러리 타입이나 `Response`, `AbortSignal`, 배열 같은 기본 타입의 속성은 요구하지 않아요.
-- **따로 검사하는 타입**: 파라미터나 속성의 타입이 패키지가 entry point에서 내보내는 타입이면, 그 타입의 속성을 다시 요구하지 않아요. 속성 설명은 타입 쪽에 쓰고, 빠져 있으면 `check`가 타입 쪽에서 알려요. 내보내지 않는 타입은 쓰는 곳에서 속성을 요구해요.
-- **안 쓰는 이름**: 문서에 적은 이름은 실제 타입에 없을 때만 '안 쓰는 것'으로 알려요. 상속받은 속성(`extends`)이나 교차 · 유틸리티 타입(`A & B`, `Omit<A, "x">`)의 속성을 적은 것은 인정해요. 타입이 `any`로 풀릴 때도 인정해요.
-- **반환값이 없는 함수**: 반환 타입이 `void`, `undefined`, `never`, `Promise<void>`인 함수는 `@returns` 태그가 없어도 돼요. 그 밖의 함수는 컴포넌트를 포함해 모두 필요해요.
+- **구조 분해 파라미터**: 프로퍼티를 하나씩 적거나, 객체에 이름을 붙여 적어요.
 
-멤버의 주석이 생성된 문서에 이미 나오는 경우에는 `@property` 태그가 없어도 돼요.
+  ```ts
+  // 하나씩
+  /**
+   * @public
+   * @param baseUrl - 기본 URL
+   */
+  export function request({ baseUrl }: Options) {}
 
-- **인터페이스와 타입 별칭**: 멤버 바로 위에 JSDoc이 있는 경우예요. `build`가 시그니처에 그 주석을 함께 내보내요. 선언에 `@signature` 태그가 있으면 코드의 시그니처를 대신하기 때문에 해당하지 않아요.
+  // 한 객체로
+  /**
+   * @public
+   * @param options - 옵션
+   * @param options.baseUrl - 기본 URL
+   */
+  export function request({ baseUrl }: Options) {}
+  ```
+
+  나머지 요소(`{ baseUrl, ...rest }`)는 거기에 담기는 프로퍼티를 적어요. 패키지에서 온 타입처럼 타입에서 프로퍼티를 알 수 없으면 나머지 요소 자체를 적어요(`@param rest`).
+
+- **오버로드 함수**: 어느 선언에든 JSDoc 하나만 쓰면 돼요. 파라미터는 구현부의 이름으로 적어요. 구현부는 몸체가 있는 마지막 선언이에요. 모든 오버로드를 받기 때문에 모든 오버로드의 파라미터를 갖고 있어요.
+
+  ```ts
+  /**
+   * @public
+   * @param dateOrTimestamp - 날짜, 또는 밀리초 단위 시각
+   * @returns 형식을 맞춘 날짜
+   */
+  export function formatDate(date: Date): string;
+  export function formatDate(timestamp: number): string;
+  export function formatDate(dateOrTimestamp: Date | number): string {
+    // ...
+  }
+  ```
+
+  첫 번째 오버로드의 이름(`date`)으로 적으면 `missing @param for 'dateOrTimestamp'`와 `unused @param 'date'`가 나와요.
+
+- **자기 주석이 있는 멤버**: 인터페이스나 객체 타입의 멤버 바로 위에 JSDoc이 있으면 `@property` 태그가 없어도 돼요. 생성된 문서의 시그니처에 그 주석이 함께 나와요.
+
+  ```ts
+  /**
+   * @public
+   */
+  export interface FetchOptions {
+    /** 요청을 보낼 주소예요. */
+    url: string;
+    /** 기다릴 최대 시간(ms)이에요. */
+    timeoutMs?: number;
+  }
+  ```
+
+  `@signature`를 쓰면 코드 대신 직접 적은 시그니처가 문서에 나와서 멤버 주석이 보이지 않아요. 이때는 `@property` 태그가 필요해요.
+
+- **반환값이 없는 함수**: 반환 타입이 `void`, `undefined`, `never`, `Promise<void>`이면 `@returns` 태그가 없어도 돼요.
+
+  ```ts
+  /**
+   * @public
+   * @param message - 남길 메시지
+   */
+  export function log(message: string): void {}
+  ```
+
+#### 알리지 않는 것
+
+- 라이브러리나 기본 타입(`Response`, `AbortSignal`, 배열)의 프로퍼티
+- entry point에서 함께 내보내는 타입의 프로퍼티. 그 타입 쪽에서 알려요.
+- 코드에는 직접 적혀 있지 않지만 실제 타입에는 있는 프로퍼티의 설명. 예를 들어 상속받은 프로퍼티예요.
 
 ### 내부 동작 과정
 
@@ -134,13 +193,15 @@ npx docflow check
 | `returns`  | `"error"` | `missing @returns`                         |
 | `example`  | `"warn"`  | `missing @example` (`@public` 함수만 검사) |
 
+다른 규칙은 `@public`이 있는 선언만 검사해요. `public: "off"`로 두면 `@public`이 없는 선언은 아무것도 검사하지 않아요.
+
 ```javascript
+// check를 단계적으로 도입할 때: 처음에는 @public 누락을 경고로만 알려요
 export default {
   commands: {
     check: {
       rules: {
         public: "warn",
-        example: "error",
       },
     },
   },

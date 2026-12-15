@@ -43,21 +43,80 @@ The following declaration types are validated:
 
 - **Function declarations** (`function`, arrow functions, function expressions): Validates `@param` and `@returns` tags.
 - **Interfaces** (`interface`): Validates `@property` tags for properties and methods.
-- **Type aliases** (`type`): Validates `@property` tags for properties in object type literals.
+- **Type aliases** (`type`): Validates `@property` tags for properties and methods in object type literals.
 - **Object literals** (`const obj = { ... }`): Validates `@property` tags for properties.
 
-Functions are read in these ways:
+#### How to write the JSDoc
 
-- **Overloaded functions**: Checked as one function. The JSDoc can be on any of the declarations. The parameters are compared with the implementation, which has the parameters of every overload.
-- **Destructured parameters**: Describe each property by its name (`@param baseUrl`), or give the object a name and describe it as one object (`@param options`, `@param options.baseUrl`). With no description at all, each property is reported as missing. For a rest element (`{ baseUrl, ...rest }`), `check` reads the type to see which properties go into it and asks for those. When the type does not show them, for example a type from a package, it asks for a description of the rest element itself (`@param rest`).
-- **Types from outside the project**: `check` asks for the properties of a parameter only when the project declares its type. It does not ask for the properties of a library type or a built-in type such as `Response`, `AbortSignal`, or an array.
-- **Types that are checked on their own**: When a parameter or a property has a type that the package also exports from an entry point, `check` does not ask for the properties of that type again. They are described at the type, and `check` reports them there when they are missing. For a type that is not exported, the properties are asked for where the type is used.
-- **Unused names**: A described name is unused only when the real type does not have it. A description of an inherited property (`extends`) or of a property from an intersection or utility type (`A & B`, `Omit<A, "x">`) is accepted. When the type resolves to `any`, the name is accepted too.
-- **Functions that return nothing**: A function whose return type is `void`, `undefined`, `never`, or `Promise<void>` does not need a `@returns` tag. Every other function needs it, a component included.
+- **Destructured parameters**: Describe each property by its name, or give the object a name.
 
-A member needs no `@property` tag when its own comment already appears in the generated document:
+  ```ts
+  // One by one
+  /**
+   * @public
+   * @param baseUrl - The base URL
+   */
+  export function request({ baseUrl }: Options) {}
 
-- **Interfaces and type aliases**: A member that has a JSDoc block of its own. `build` prints it in the signature. This does not apply when the declaration has a `@signature` tag, because that tag replaces the signature from the code.
+  // As one object
+  /**
+   * @public
+   * @param options - The options
+   * @param options.baseUrl - The base URL
+   */
+  export function request({ baseUrl }: Options) {}
+  ```
+
+  For a rest element (`{ baseUrl, ...rest }`), describe the properties that go into it. When its type does not show them, for example a type from a package, describe the rest element itself (`@param rest`).
+
+- **Overloaded functions**: Write one JSDoc on any of the declarations. Describe the parameters by the names of the implementation, the last declaration that has a body. It accepts every overload, so it has the parameters of all of them.
+
+  ```ts
+  /**
+   * @public
+   * @param dateOrTimestamp - The date, or the time in milliseconds
+   * @returns The formatted date
+   */
+  export function formatDate(date: Date): string;
+  export function formatDate(timestamp: number): string;
+  export function formatDate(dateOrTimestamp: Date | number): string {
+    // ...
+  }
+  ```
+
+  With the name of the first overload (`date`), `check` reports `missing @param for 'dateOrTimestamp'` and `unused @param 'date'`.
+
+- **Members with their own comment**: A member of an interface or an object type that has its own JSDoc block needs no `@property` tag. The generated document shows that comment in the signature.
+
+  ```ts
+  /**
+   * @public
+   */
+  export interface FetchOptions {
+    /** The address to send the request to. */
+    url: string;
+    /** The longest time to wait, in milliseconds. */
+    timeoutMs?: number;
+  }
+  ```
+
+  With `@signature`, the document shows the signature that you wrote instead of the code, so the member comments are not shown and `@property` tags are needed.
+
+- **Functions that return nothing**: A function whose return type is `void`, `undefined`, `never`, or `Promise<void>` needs no `@returns` tag.
+
+  ```ts
+  /**
+   * @public
+   * @param message - The message to log
+   */
+  export function log(message: string): void {}
+  ```
+
+#### What is not reported
+
+- The properties of a library or built-in type, such as `Response`, `AbortSignal`, or an array.
+- The properties of a type that an entry point also exports. They are reported at that type.
+- A description of a property that the real type has but the code does not write, for example an inherited one.
 
 ### Internal Process
 
@@ -134,13 +193,15 @@ npx docflow check
 | `returns`  | `"error"` | `missing @returns`                            |
 | `example`  | `"warn"`  | `missing @example` (functions with `@public`) |
 
+The other rules check only declarations with `@public`. With `public: "off"`, a declaration without `@public` is not checked at all.
+
 ```javascript
+// Adopting check step by step: report a missing @public as a warning first
 export default {
   commands: {
     check: {
       rules: {
         public: "warn",
-        example: "error",
       },
     },
   },
