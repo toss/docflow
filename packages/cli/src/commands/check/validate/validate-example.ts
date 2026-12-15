@@ -6,8 +6,13 @@ export function isMissingExample(node: Node): boolean {
 }
 
 function isFunction(node: Node): boolean {
-  if (Node.isFunctionDeclaration(node)) return true;
-  if (!Node.isVariableDeclaration(node)) return false;
+  if (Node.isFunctionDeclaration(node)) {
+    return true;
+  }
+
+  if (!Node.isVariableDeclaration(node)) {
+    return false;
+  }
 
   const initializer = node.getInitializer();
   return Node.isArrowFunction(initializer) || Node.isFunctionExpression(initializer);
