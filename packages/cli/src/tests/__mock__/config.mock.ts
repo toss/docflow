@@ -1,4 +1,4 @@
-import { Config } from "../../config/config.schema.js";
+import { Config } from "#config/config.schema";
 
 export const MOCK_CONFIG: Config = {
   project: {

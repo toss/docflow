@@ -1,10 +1,10 @@
-import { SidebarItem } from "../commands/build/manifest/manifest.js";
+import { SidebarItem } from "#commands/build/manifest/manifest";
 import { Plugin, PluginContext } from "./types/plugin.types.js";
-import { MarkdownGenerator } from "../core/types/generator.types.js";
+import { MarkdownGenerator } from "#core/types/generator.types";
 import { createVitePressPlugin } from "./builtin/vitepress-plugin.js";
 import path from "path";
 
-import { ResolvedConfig } from "../config/config.schema.js";
+import { ResolvedConfig } from "#config/config.schema";
 
 export class PluginManager {
   private plugins: Plugin[] = [];

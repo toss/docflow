@@ -1,6 +1,6 @@
 import { loadConfig as loadConfigUnconfig } from "unconfig";
 import { configSchema } from "./config.schema.js";
-import { MODULE_NAME } from "../const/config.const.js";
+import { MODULE_NAME } from "#const/config.const";
 
 export async function loadConfig(rootPath: string) {
   const { config } = await loadConfigUnconfig({

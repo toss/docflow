@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { getTsConfigPath } from "../../core/get-ts-config-path.js";
+import { getTsConfigPath } from "#core/get-ts-config-path";
 import { createE2EWorkspace, E2EWorkspace } from "../utils/create-e2e-workspace.js";
 import path from "path";
 

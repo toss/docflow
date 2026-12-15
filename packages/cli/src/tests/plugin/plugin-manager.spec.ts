@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SidebarItem } from "../../commands/build/manifest/manifest.js";
-import { loadConfig } from "../../config/load-config.js";
-import { GeneratedDoc, MarkdownDocument, MarkdownGenerator } from "../../core/types/generator.types.js";
-import { ParsedJSDoc, StandardizedFilePath } from "../../core/types/parser.types.js";
-import { PluginManager } from "../../plugins/plugin-manager.js";
-import { Plugin } from "../../plugins/types/plugin.types.js";
+import { SidebarItem } from "#commands/build/manifest/manifest";
+import { loadConfig } from "#config/load-config";
+import { GeneratedDoc, MarkdownDocument, MarkdownGenerator } from "#core/types/generator.types";
+import { ParsedJSDoc, StandardizedFilePath } from "#core/types/parser.types";
+import { PluginManager } from "#plugins/plugin-manager";
+import { Plugin } from "#plugins/types/plugin.types";
 import { createE2EWorkspace, E2EWorkspace } from "../utils/create-e2e-workspace.js";
 import { MockPlugins } from "../utils/plugin-mocks.js";
 

@@ -1,22 +1,22 @@
 import { Command } from "clipanion";
 import path from "path";
 import fs from "fs/promises";
-import { loadConfig } from "../../config/load-config.js";
-import { createPackageManager } from "../../package-manager/create-package-manager.js";
-import { isTargetPackage } from "../../package-manager/utils/is-target-package.js";
-import { getTsConfigPath } from "../../core/get-ts-config-path.js";
-import { getTsProject } from "../../core/get-ts-project.js";
-import { parseJSDoc } from "../../core/parser/jsdoc/parse-jsdoc.js";
-import { PluginManager } from "../../plugins/plugin-manager.js";
-import { loadPlugins } from "../../plugins/load-plugins.js";
-import { JSDocParser } from "../../core/parser/jsdoc/jsdoc-parser.js";
+import { loadConfig } from "#config/load-config";
+import { createPackageManager } from "#package-manager/create-package-manager";
+import { isTargetPackage } from "#package-manager/utils/is-target-package";
+import { getTsConfigPath } from "#core/get-ts-config-path";
+import { getTsProject } from "#core/get-ts-project";
+import { parseJSDoc } from "#core/parser/jsdoc/parse-jsdoc";
+import { PluginManager } from "#plugins/plugin-manager";
+import { loadPlugins } from "#plugins/load-plugins";
+import { JSDocParser } from "#core/parser/jsdoc/jsdoc-parser";
 import { Manifest } from "./manifest/manifest.js";
 
-import { isExportSourceFile } from "../../core/parser/source/is-export-source-file.js";
-import { getExportedDeclarationsBySourceFile } from "../../core/parser/source/get-exported-declarations-by-sourcefile.js";
-import { excludeBarrelReExports } from "../../core/parser/source/exclude-barrel-re-exports.js";
-import { hasJSDocTag } from "../../core/parser/jsdoc/jsdoc-utils.js";
-import { getWorkingDirectory } from "../../utils/get-working-directory.js";
+import { isExportSourceFile } from "#core/parser/source/is-export-source-file";
+import { getExportedDeclarationsBySourceFile } from "#core/parser/source/get-exported-declarations-by-sourcefile";
+import { excludeBarrelReExports } from "#core/parser/source/exclude-barrel-re-exports";
+import { hasJSDocTag } from "#core/parser/jsdoc/jsdoc-utils";
+import { getWorkingDirectory } from "#utils/get-working-directory";
 
 export class BuildCommand extends Command {
   static paths = [[`build`]];

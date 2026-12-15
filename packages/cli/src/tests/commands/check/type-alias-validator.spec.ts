@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { assert } from "es-toolkit";
-import { TypeAliasValidator } from "../../../commands/check/validate/validator/type-alias-validator.js";
+import { TypeAliasValidator } from "#commands/check/validate/validator/type-alias-validator";
 import { createTSSourceFile } from "../../utils/create-ts-source-file.js";
 import { parseJSDocFromNode } from "../../utils/parse-jsdoc-from-node.js";
 

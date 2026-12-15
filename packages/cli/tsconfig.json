@@ -1,7 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "./dist"
+    // TypeScript needs it to resolve the "#*" imports of package.json.
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "customConditions": ["source"]
   },
   "exclude": ["**/dist/*", "**/esm/*", "**/*.spec.*", "**/*.test.*"],
   "include": ["src"]

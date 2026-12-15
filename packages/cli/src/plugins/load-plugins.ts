@@ -1,5 +1,5 @@
 import { Plugin } from "./types/plugin.types.js";
-import { ResolvedConfig } from "../config/config.schema.js";
+import { ResolvedConfig } from "#config/config.schema";
 
 export async function loadPlugins(config: ResolvedConfig): Promise<Plugin[]> {
   const plugins: Plugin[] = [];

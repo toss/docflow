@@ -1,6 +1,6 @@
 import { Node } from "ts-morph";
-import { JSDocParser } from "../../../core/parser/jsdoc/jsdoc-parser.js";
-import { EMPTY_PARSED_JSDOC, getJSDoc } from "../../../core/parser/jsdoc/jsdoc-utils.js";
+import { JSDocParser } from "#core/parser/jsdoc/jsdoc-parser";
+import { EMPTY_PARSED_JSDOC, getJSDoc } from "#core/parser/jsdoc/jsdoc-utils";
 import { FunctionValidator } from "./validator/function-validator.js";
 import { InterfaceValidator } from "./validator/interface-validator.js";
 import { ObjectLiteralValidator } from "./validator/object-literal-validator.js";

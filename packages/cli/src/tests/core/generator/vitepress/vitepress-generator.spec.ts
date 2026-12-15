@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { VitePressGenerator } from "../../../../core/generator/vitepress/vitepress-generator.js";
+import { VitePressGenerator } from "#core/generator/vitepress/vitepress-generator";
 import { createE2EWorkspace, E2EWorkspace } from "../../../utils/create-e2e-workspace.js";
 import { createGeneratorConfig } from "../../../utils/generator-config.js";
 import { TSProjectTestHelper } from "../../../utils/ts-project-helpers.js";

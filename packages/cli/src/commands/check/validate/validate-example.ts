@@ -1,5 +1,5 @@
 import { Node } from "ts-morph";
-import { hasJSDocTag } from "../../../core/parser/jsdoc/jsdoc-utils.js";
+import { hasJSDocTag } from "#core/parser/jsdoc/jsdoc-utils";
 
 export function isMissingExample(node: Node): boolean {
   return isFunction(node) && !hasJSDocTag(node, "example");

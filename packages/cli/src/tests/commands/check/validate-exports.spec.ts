@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { assert } from "es-toolkit";
-import { validateExports } from "../../../commands/check/validate/validate-exports.js";
+import { validateExports } from "#commands/check/validate/validate-exports";
 import { createTSSourceFile } from "../../utils/create-ts-source-file.js";
-import { ExportDeclaration } from "../../../core/types/parser.types.js";
+import { ExportDeclaration } from "#core/types/parser.types";
 
 function createExportDeclarations(code: string): ExportDeclaration[] {
   const sourceFile = createTSSourceFile(code);

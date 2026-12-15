@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validatePublic } from "../../../commands/check/validate/validate-public.js";
+import { validatePublic } from "#commands/check/validate/validate-public";
 import { createTSSourceFile } from "../../utils/create-ts-source-file.js";
 
 describe("validatePublic", () => {

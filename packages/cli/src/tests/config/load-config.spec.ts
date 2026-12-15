@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { loadConfig } from "../../config/load-config.js";
+import { loadConfig } from "#config/load-config";
 import { createE2EWorkspace, E2EWorkspace } from "../utils/create-e2e-workspace.js";
 
 describe("loadConfig", () => {

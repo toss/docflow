@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { createE2EWorkspace, E2EWorkspace } from "../utils/create-e2e-workspace.js";
 import { execSync } from "child_process";
-import type { SidebarItem } from "../../commands/build/manifest/manifest.js";
+import type { SidebarItem } from "#commands/build/manifest/manifest";
 
 function hasTextProperty(item: object): item is { text: unknown } & object {
   return "text" in item;

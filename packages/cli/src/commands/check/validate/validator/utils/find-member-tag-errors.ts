@@ -1,8 +1,8 @@
 import { difference } from "es-toolkit";
 import { isEmpty } from "es-toolkit/compat";
 import { InterfaceDeclaration, MethodSignature, PropertySignature, TypeAliasDeclaration } from "ts-morph";
-import { getJSDocPropertyNames } from "../../../../../core/parser/jsdoc/jsdoc-utils.js";
-import { ParsedJSDoc } from "../../../../../core/types/parser.types.js";
+import { getJSDocPropertyNames } from "#core/parser/jsdoc/jsdoc-utils";
+import { ParsedJSDoc } from "#core/types/parser.types";
 import { ValidationError } from "../../validate.types.js";
 import {
   collectPropertySignaturePaths,

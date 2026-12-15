@@ -1,6 +1,6 @@
 import { isEmpty } from "es-toolkit/compat";
 import { Node } from "ts-morph";
-import { ParsedJSDoc } from "../../../../core/types/parser.types.js";
+import { ParsedJSDoc } from "#core/types/parser.types";
 import { ValidationError, ValidationResult } from "../validate.types.js";
 import { IsCheckedOnItsOwn, NOTHING_IS_CHECKED_ON_ITS_OWN } from "./utils/collect-property-signature-paths.js";
 

@@ -1,7 +1,7 @@
-import { Plugin } from "../../plugins/types/plugin.types.js";
-import { SidebarItem } from "../../commands/build/manifest/manifest.js";
-import { MarkdownGenerator } from "../../core/types/generator.types.js";
-import { StandardizedFilePath } from "../../core/types/parser.types.js";
+import { Plugin } from "#plugins/types/plugin.types";
+import { SidebarItem } from "#commands/build/manifest/manifest";
+import { MarkdownGenerator } from "#core/types/generator.types";
+import { StandardizedFilePath } from "#core/types/parser.types";
 
 export const MockPlugins = {
   empty: (name: string = "test-plugin"): Plugin => ({

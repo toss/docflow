@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { buildConfigSchema } from "../commands/build/build.schema.js";
-import { generateConfigSchema } from "../commands/generate/generate.schema.js";
-import { checkConfigSchema } from "../commands/check/check.schema.js";
+import { buildConfigSchema } from "#commands/build/build.schema";
+import { generateConfigSchema } from "#commands/generate/generate.schema";
+import { checkConfigSchema } from "#commands/check/check.schema";
 
 export const configSchema = z.object({
   project: z.object({
