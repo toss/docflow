@@ -324,6 +324,24 @@ Specifies entry points for documentation validation.
 
 If not configured, entry points are automatically detected from the `main` or `exports` fields in `package.json`. If neither exists, `["index.ts"]` is used as the default. This command finds and reports public exports that are missing `@public` tags.
 
+### `rules`
+
+Sets the level of each rule: `"off"`, `"warn"` (reported, but the exit code does not change), or `"error"` (exit code 1).
+
+```js
+{
+  commands: {
+    check: {
+      rules: {
+        public: "warn";
+      } // optional
+    }
+  }
+}
+```
+
+The rules are `public`, `param`, `property`, `returns` (default `"error"`) and `example` (default `"warn"`). For what each rule reports, see the [check command documentation](/en/command/check#rules).
+
 ## commands.generate Configuration
 
 ### `jsdoc` Configuration

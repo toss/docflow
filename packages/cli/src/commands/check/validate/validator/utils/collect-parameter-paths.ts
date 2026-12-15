@@ -1,11 +1,23 @@
-import { flatMap } from "es-toolkit";
-import { Node, ParameterDeclaration, PropertySignature } from "ts-morph";
-import { collectPropertySignaturePaths } from "./collect-property-signature-paths.js";
+import { BindingElement, Node, ParameterDeclaration, PropertySignature } from "ts-morph";
+import {
+  collectPropertySignaturePaths,
+  getDeclaredProperties,
+  IsCheckedOnItsOwn,
+  NOTHING_IS_CHECKED_ON_ITS_OWN,
+} from "./collect-property-signature-paths.js";
 
 export interface ParameterPathEntry {
   name: string;
   paths: string[];
   destructured: boolean;
+  bindings: DestructuredBinding[];
+}
+
+export interface DestructuredBinding {
+  name: string;
+  /** The name itself, then the paths below it, for example ["options", "options.host"]. */
+  paths: string[];
+  isRest: boolean;
 }
 
 /**
@@ -20,30 +32,50 @@ export interface ParameterPathEntry {
  * // function fetch(path: string, { baseUrl }: Options): void
  * collectParameterPaths(params)
  * // => [
- * //   { name: "path", paths: ["path"], destructured: false },
- * //   { name: undefined, paths: ["baseUrl"], destructured: true },
+ * //   { name: "path", paths: ["path"], destructured: false, bindings: [] },
+ * //   { name: undefined, paths: ["baseUrl"], destructured: true, bindings: [{ name: "baseUrl", paths: ["baseUrl"], isRest: false }] },
  * // ]
  */
-export function collectParameterPaths(parameters: ParameterDeclaration[]): ParameterPathEntry[] {
+export function collectParameterPaths(
+  parameters: ParameterDeclaration[],
+  isCheckedOnItsOwn: IsCheckedOnItsOwn = NOTHING_IS_CHECKED_ON_ITS_OWN
+): ParameterPathEntry[] {
   return parameters.map(param => {
-    const destructured = Node.isObjectBindingPattern(param.getNameNode());
+    const nameNode = param.getNameNode();
+    const properties = getParamProperties(param, isCheckedOnItsOwn);
 
-    if (destructured) {
-      const properties = getParamProperties(param);
-      const paths = flatMap(properties, p => collectPropertySignaturePaths(p));
+    if (Node.isObjectBindingPattern(nameNode)) {
+      const paths = collectPropertySignaturePaths(properties, { isCheckedOnItsOwn });
+      const bindings = nameNode
+        .getElements()
+        .map(element => toDestructuredBinding(element, properties, isCheckedOnItsOwn));
 
-      return { name: param.getName(), paths, destructured };
+      return { name: param.getName(), paths, destructured: true, bindings };
     }
 
     const name = param.getName();
-    const properties = getParamProperties(param);
-    const paths = [name, ...flatMap(properties, p => collectPropertySignaturePaths(p, name))];
+    const paths = [name, ...collectPropertySignaturePaths(properties, { prefix: name, isCheckedOnItsOwn })];
 
-    return { name, paths, destructured };
+    return { name, paths, destructured: false, bindings: [] };
   });
 }
 
-function getParamProperties(param: ParameterDeclaration): PropertySignature[] {
+function toDestructuredBinding(
+  element: BindingElement,
+  properties: PropertySignature[],
+  isCheckedOnItsOwn: IsCheckedOnItsOwn
+): DestructuredBinding {
+  // `{ baseUrl: url }`: the JSDoc uses the property name `baseUrl`, not the local name `url`.
+  const name = element.getPropertyNameNode()?.getText() ?? element.getName();
+  const isRest = element.getDotDotDotToken() != null;
+  const property = properties.find(p => p.getName() === name);
+
+  const paths = property != null ? collectPropertySignaturePaths([property], { isCheckedOnItsOwn }) : [name];
+
+  return { name, isRest, paths };
+}
+
+function getParamProperties(param: ParameterDeclaration, isCheckedOnItsOwn: IsCheckedOnItsOwn): PropertySignature[] {
   const typeNode = param.getTypeNode();
 
   if (Node.isTypeLiteral(typeNode)) {
@@ -51,32 +83,7 @@ function getParamProperties(param: ParameterDeclaration): PropertySignature[] {
   }
 
   if (Node.isTypeReference(typeNode)) {
-    return resolveTypeReferenceProperties(param);
-  }
-
-  return [];
-}
-
-function resolveTypeReferenceProperties(param: ParameterDeclaration): PropertySignature[] {
-  const type = param.getType().getNonNullableType();
-
-  for (const symbol of [type.getSymbol(), type.getAliasSymbol()]) {
-    if (symbol == null) {
-      continue;
-    }
-
-    for (const declaration of symbol.getDeclarations()) {
-      if (Node.isInterfaceDeclaration(declaration)) {
-        return declaration.getProperties().filter(p => Node.isPropertySignature(p));
-      }
-
-      if (Node.isTypeAliasDeclaration(declaration)) {
-        const aliasTypeNode = declaration.getTypeNode();
-        if (Node.isTypeLiteral(aliasTypeNode)) {
-          return aliasTypeNode.getProperties().filter(p => Node.isPropertySignature(p));
-        }
-      }
-    }
+    return getDeclaredProperties(param.getType(), { isCheckedOnItsOwn });
   }
 
   return [];

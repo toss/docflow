@@ -550,5 +550,27 @@ export function parseUserAgent(userAgent: string): { browser?: string; version?:
       expect(result.returns?.properties?.[0].name).toBe("appVersion");
       expect(result.returns?.properties?.[0].description).toBe("App version info");
     });
+
+    it("should read @return as @returns", () => {
+      const sourceFile = project.createSourceFile(
+        "return-alias.ts",
+        `
+/**
+ * @param {number} a - The first number
+ * @return {number} The same number
+ */
+export function identity(a: number): number {
+  return a;
+}
+        `
+      );
+
+      const jsDoc = sourceFile.getFunction("identity")!.getJsDocs()[0]!;
+
+      const result = parser.parse(jsDoc);
+
+      expect(result.returns).toMatchObject({ type: "number" });
+      expect([result.returns?.name, result.returns?.description].join(" ")).toContain("The same number");
+    });
   });
 });

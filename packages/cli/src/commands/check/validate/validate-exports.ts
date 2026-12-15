@@ -1,9 +1,15 @@
+import { uniqBy } from "es-toolkit";
 import { isEmpty } from "es-toolkit/compat";
 import path from "path";
+import { Node } from "ts-morph";
+import { getJSDoc, hasJSDocTag } from "../../../core/parser/jsdoc/jsdoc-utils.js";
 import { ExportDeclaration } from "../../../core/types/parser.types.js";
+import { isMissingExample } from "./validate-example.js";
 import { validate } from "./validate-jsdoc.js";
 import { validatePublic } from "./validate-public.js";
 import { ValidationError } from "./validate.types.js";
+import { IsCheckedOnItsOwn } from "./validator/utils/collect-property-signature-paths.js";
+import { getOverloadSignatures } from "./validator/utils/function-signatures.js";
 
 export interface ValidationIssue {
   exportDeclaration: ExportDeclaration;
@@ -16,31 +22,54 @@ export interface PackageValidationResult {
 }
 
 export function validateExports(exportDeclarations: ExportDeclaration[], projectRoot: string): PackageValidationResult {
-  const issues = exportDeclarations
-    .map(target => {
-      const relativePath = path.relative(projectRoot, target.filePath);
-      const isPublic = validatePublic(target.declaration);
+  const targets = uniqBy(exportDeclarations.map(useDocumentedOverload), target => target.declaration);
+  const isCheckedOnItsOwn = createIsCheckedOnItsOwn(targets);
 
-      if (!isPublic) {
-        return {
-          exportDeclaration: target,
-          relativePath,
-          errors: [{ type: "missing_public" as const, target: target.symbolName }],
-        };
-      }
-
-      const { errors } = validate(target.declaration);
-      if (isEmpty(errors)) {
-        return null;
-      }
-
-      return {
-        exportDeclaration: target,
-        relativePath,
-        errors,
-      };
-    })
-    .filter(issue => issue != null);
+  const issues = targets
+    .map(target => ({
+      exportDeclaration: target,
+      relativePath: path.relative(projectRoot, target.filePath),
+      errors: findErrors(target, isCheckedOnItsOwn),
+    }))
+    .filter(issue => !isEmpty(issue.errors));
 
   return { issues };
+}
+
+function findErrors(target: ExportDeclaration, isCheckedOnItsOwn: IsCheckedOnItsOwn): ValidationError[] {
+  const isPublic = validatePublic(target.declaration);
+
+  if (!isPublic) {
+    return [{ type: "missing_public", target: target.symbolName }];
+  }
+
+  const tagErrors = validate(target.declaration, isCheckedOnItsOwn).errors;
+  const exampleErrors: ValidationError[] = isMissingExample(target.declaration)
+    ? [{ type: "missing_example", target: target.symbolName }]
+    : [];
+
+  return [...tagErrors, ...exampleErrors];
+}
+
+function createIsCheckedOnItsOwn(targets: ExportDeclaration[]): IsCheckedOnItsOwn {
+  const checkedDeclarations = new Set<Node>(targets.map(target => target.declaration));
+
+  return declaration => checkedDeclarations.has(declaration);
+}
+
+// An overloaded function has several declarations and one JSDoc. Checks the declaration that has it.
+function useDocumentedOverload(target: ExportDeclaration): ExportDeclaration {
+  if (!Node.isFunctionDeclaration(target.declaration)) {
+    return target;
+  }
+
+  const signatures = getOverloadSignatures(target.declaration);
+  // With no JSDoc on any of them, every declaration gives the same first one, so the function is reported one time.
+  const [firstSignature = target.declaration] = signatures;
+  const documentedSignature =
+    signatures.find(signature => hasJSDocTag(signature, "public")) ??
+    signatures.find(signature => getJSDoc(signature) != null) ??
+    firstSignature;
+
+  return { ...target, declaration: documentedSignature };
 }

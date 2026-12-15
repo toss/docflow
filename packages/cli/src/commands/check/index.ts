@@ -5,13 +5,15 @@ import { loadConfig } from "../../config/load-config.js";
 import { getPackageEntryPoints } from "../../core/entry-point.js";
 import { getTsConfigPath } from "../../core/get-ts-config-path.js";
 import { getTsProject } from "../../core/get-ts-project.js";
+import { ExportDeclaration } from "../../core/types/parser.types.js";
 import { excludeBarrelReExports } from "../../core/parser/source/exclude-barrel-re-exports.js";
 import { getExportedDeclarationsBySourceFile } from "../../core/parser/source/get-exported-declarations-by-sourcefile.js";
 import { isExportSourceFile } from "../../core/parser/source/is-export-source-file.js";
 import { createPackageManager } from "../../package-manager/create-package-manager.js";
 import { isTargetPackage } from "../../package-manager/utils/is-target-package.js";
 import { getWorkingDirectory } from "../../utils/get-working-directory.js";
-import { PackageValidationResult, validateExports } from "./validate/validate-exports.js";
+import { pickIssuesByLevel } from "./pick-issues-by-level.js";
+import { ValidationIssue, validateExports } from "./validate/validate-exports.js";
 import { ValidationError } from "./validate/validate.types.js";
 
 export class CheckCommand extends Command {
@@ -29,32 +31,14 @@ export class CheckCommand extends Command {
     for (const pkg of targetPackages) {
       console.log(`📝 ${pkg.name} processing...`);
 
-      const packagePath = path.resolve(projectRoot, pkg.location);
       try {
-        const tsConfigPath = getTsConfigPath(projectRoot, pkg.location);
-        const project = getTsProject(tsConfigPath);
+        const exportDeclarations = findEntryPointExports(projectRoot, pkg.location, checkConfig.entryPoints);
+        const { issues } = validateExports(exportDeclarations, projectConfig.root);
+        const errors = pickIssuesByLevel(issues, checkConfig.rules, "error");
+        const warnings = pickIssuesByLevel(issues, checkConfig.rules, "warn");
 
-        const entryPoints = checkConfig.entryPoints ?? getPackageEntryPoints(packagePath);
-
-        const sourceFiles = project.getSourceFiles();
-        const entryPointFiles = sourceFiles.filter(file => {
-          const filePath = file.getFilePath();
-          return entryPoints.some(entryPoint => filePath.includes(entryPoint));
-        });
-
-        const exportSourceFiles = entryPointFiles.filter(isExportSourceFile);
-        const exportDeclarationsBySourceFiles = exportSourceFiles.flatMap(getExportedDeclarationsBySourceFile);
-        const exportDeclarations = excludeBarrelReExports(exportDeclarationsBySourceFiles);
-        const result = validateExports(exportDeclarations, projectConfig.root);
-
-        if (!isEmpty(result.issues)) {
-          printValidationErrors(pkg.name, result);
-          hasErrors = true;
-
-          continue;
-        }
-
-        console.log(`✅ ${pkg.name} has JSDoc for all exports`);
+        printResult(pkg.name, { errors, warnings });
+        hasErrors ||= !isEmpty(errors);
       } catch (error) {
         console.error(`Failed to check ${pkg.name}: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -88,6 +72,41 @@ async function loadContext() {
   };
 }
 
+function findEntryPointExports(
+  projectRoot: string,
+  packageLocation: string,
+  entryPointsInConfig: string[] | undefined
+): ExportDeclaration[] {
+  const project = getTsProject(getTsConfigPath(projectRoot, packageLocation));
+  const packagePath = path.resolve(projectRoot, packageLocation);
+  const entryPoints = entryPointsInConfig ?? getPackageEntryPoints(packagePath);
+
+  const entryPointFiles = project
+    .getSourceFiles()
+    .filter(file => entryPoints.some(entryPoint => file.getFilePath().includes(entryPoint)));
+  const exportsOfEachFile = entryPointFiles.filter(isExportSourceFile).flatMap(getExportedDeclarationsBySourceFile);
+
+  return excludeBarrelReExports(exportsOfEachFile);
+}
+
+function printResult(
+  packageName: string,
+  { errors, warnings }: { errors: ValidationIssue[]; warnings: ValidationIssue[] }
+): void {
+  if (isEmpty(errors) && isEmpty(warnings)) {
+    console.log(`✅ ${packageName} has JSDoc for all exports`);
+    return;
+  }
+
+  if (!isEmpty(errors)) {
+    printIssues(`❌ ${packageName} has missing JSDoc:`, errors);
+  }
+
+  if (!isEmpty(warnings)) {
+    printIssues(`⚠️ ${packageName} has JSDoc warnings:`, warnings);
+  }
+}
+
 function printNoPackagesFound(include: string[], root: string, packageManager: string) {
   console.error("❌ not found packages");
   console.error("check your config:");
@@ -96,10 +115,10 @@ function printNoPackagesFound(include: string[], root: string, packageManager: s
   console.error(`  - package manager: ${packageManager}`);
 }
 
-function printValidationErrors(packageName: string, result: PackageValidationResult): void {
-  console.log(`❌ ${packageName} has missing JSDoc:`);
+function printIssues(title: string, issues: ValidationIssue[]): void {
+  console.log(title);
 
-  result.issues.forEach(issue => {
+  issues.forEach(issue => {
     issue.errors.forEach(error => {
       const message = formatErrorMessage(error);
       console.log(`  - ${issue.relativePath}:${issue.exportDeclaration.symbolName} - ${message}`);
@@ -121,7 +140,7 @@ function formatErrorMessage(error: ValidationError): string {
       return `unused @property '${error.target}'`;
     case "missing_returns":
       return "missing @returns";
-    case "invalid_returns":
-      return error.message ?? "invalid @returns";
+    case "missing_example":
+      return "missing @example";
   }
 }
