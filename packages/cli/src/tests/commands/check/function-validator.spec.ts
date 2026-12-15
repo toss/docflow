@@ -457,46 +457,6 @@ describe("FunctionValidator", () => {
       expect(result.isValid).toBe(true);
       expect(result.errors).toHaveLength(0);
     });
-
-    it("should detect invalid returns type mismatch", () => {
-      const sourceFile = createTSSourceFile(`
-        /**
-         * @public
-         * @returns {string} The result
-         */
-        export function getCount(): number {
-          return 42;
-        }
-      `);
-
-      const fn = sourceFile.getFunctions()[0];
-      assert(fn != null, "Expected function");
-
-      const validator = new FunctionValidator(fn, parseJSDocFromNode(fn));
-      const result = validator.validate();
-
-      expect(result.isValid).toBe(false);
-      expect(result.errors).toContainEqual(expect.objectContaining({ type: "invalid_returns", target: "returns" }));
-    });
-
-    it("should treat void and undefined as equivalent", () => {
-      const sourceFile = createTSSourceFile(`
-        /**
-         * @public
-         * @returns {void} Nothing
-         */
-        export function doNothing(): undefined {}
-      `);
-
-      const fn = sourceFile.getFunctions()[0];
-      assert(fn != null, "Expected function");
-
-      const validator = new FunctionValidator(fn, parseJSDocFromNode(fn));
-      const result = validator.validate();
-
-      expect(result.isValid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-    });
   });
 
   describe("arrow function and function expression", () => {
@@ -733,63 +693,6 @@ describe("FunctionValidator", () => {
       const result = new FunctionValidator(firstOverload, parseJSDocFromNode(firstOverload)).validate();
 
       expect(result.errors).toEqual([{ type: "missing_returns", target: "returns" }]);
-    });
-  });
-
-  describe("return type that TypeScript cannot read", () => {
-    function validateFunction(code: string) {
-      const fn = createTSSourceFile(code).getFunctions()[0];
-      assert(fn != null, "Expected function");
-
-      return new FunctionValidator(fn, parseJSDocFromNode(fn)).validate();
-    }
-
-    it("should not compare when the code type is any", () => {
-      const result = validateFunction(`
-        declare const render: any;
-
-        /**
-         * @public
-         * @returns {JSX.Element} The element
-         */
-        export function Page() {
-          return render();
-        }
-      `);
-
-      expect(result.errors).toEqual([]);
-    });
-
-    it("should not compare when a part of the code type is any", () => {
-      const result = validateFunction(`
-        declare const fetchServer: any;
-
-        /**
-         * @public
-         * @returns {Promise<Server>} The server
-         */
-        export async function createServer() {
-          return fetchServer();
-        }
-      `);
-
-      expect(result.errors).toEqual([]);
-    });
-
-    it("should still compare when the code type is known", () => {
-      const result = validateFunction(`
-        /**
-         * @public
-         * @returns {string} The count
-         */
-        export function count(): number {
-          return 1;
-        }
-      `);
-
-      expect(result.errors).toEqual([
-        { type: "invalid_returns", target: "returns", message: "Expected string, got number" },
-      ]);
     });
   });
 
@@ -1351,22 +1254,6 @@ describe("FunctionValidator", () => {
          */
         export declare function flex(align: string): string;
         export declare function flex(align: string, justify: string): string;
-      `);
-
-      expect(result.errors).toEqual([]);
-    });
-
-    it("should accept a return type that one signature has, when the parameters follow another signature", () => {
-      const result = validateFirstOverload(`
-        /**
-         * @public
-         * @param alignOrOptions - The alignment or the options
-         * @returns {string} The style
-         */
-        export function flex(options: { align: string }): string;
-        export function flex(alignOrOptions: string | { align: string }): unknown {
-          return "";
-        }
       `);
 
       expect(result.errors).toEqual([]);

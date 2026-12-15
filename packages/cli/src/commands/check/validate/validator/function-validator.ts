@@ -11,7 +11,7 @@ import {
   getSignatureWithEveryParameter,
 } from "./utils/function-signatures.js";
 import { collectParameterNamesToDescribe, isNameOnParameterType } from "./utils/parameter-names.js";
-import { describeReturnTypeMismatch, returnsNothing } from "./utils/return-rules.js";
+import { returnsNothing } from "./utils/return-rules.js";
 import { Validator } from "./validator.js";
 
 export class FunctionValidator extends Validator<FunctionLikeNode> {
@@ -36,17 +36,12 @@ export class FunctionValidator extends Validator<FunctionLikeNode> {
   }
 
   private validateReturns(): ValidationError[] {
-    const returnTypes = getEverySignature(this.node).map(getReturnType);
-    const jsDocReturns = this.parsedJSDoc.returns;
-
-    if (jsDocReturns == null) {
-      return returnTypes.every(returnsNothing) ? [] : [{ type: "missing_returns", target: "returns" }];
+    if (this.parsedJSDoc.returns != null) {
+      return [];
     }
 
-    // The JSDoc has one `@returns`, so its type is correct when one of the signatures returns it.
-    const mismatches = returnTypes.map(returnType => describeReturnTypeMismatch(jsDocReturns.type, returnType));
-    const mismatch = mismatches.includes(null) ? null : mismatches[0];
-
-    return mismatch != null ? [{ type: "invalid_returns", target: "returns", message: mismatch }] : [];
+    // Each overload can return a different type. The function returns nothing only when none of them does.
+    const returnTypes = getEverySignature(this.node).map(getReturnType);
+    return returnTypes.every(returnsNothing) ? [] : [{ type: "missing_returns", target: "returns" }];
   }
 }

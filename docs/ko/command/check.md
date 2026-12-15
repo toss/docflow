@@ -35,7 +35,7 @@ export default {
 - `@public` 태그가 없는 선언
 - 함수에서 `@param` 태그가 누락되거나 불필요한 `@param` 태그가 있는 선언
 - 인터페이스, 타입 별칭, 객체 리터럴에서 `@property` 태그가 누락되거나 불필요한 `@property` 태그가 있는 선언
-- `@returns` 태그가 누락되거나 실제 반환 타입과 일치하지 않는 함수
+- `@returns` 태그가 누락된 함수
 
 ### 검사 대상
 
@@ -48,13 +48,12 @@ export default {
 
 함수는 이렇게 읽어요.
 
-- **오버로드 함수**: 함수 하나로 검사해요. JSDoc은 어느 선언에 있어도 돼요. 파라미터는 구현부와 비교해요. 구현부에는 모든 오버로드의 파라미터가 들어 있어요. 반환 타입은 선언 중 하나의 반환 타입과 같으면 올바른 것으로 봐요.
+- **오버로드 함수**: 함수 하나로 검사해요. JSDoc은 어느 선언에 있어도 돼요. 파라미터는 구현부와 비교해요. 구현부에는 모든 오버로드의 파라미터가 들어 있어요.
 - **구조 분해 파라미터**: 속성 이름으로 하나씩 적거나(`@param baseUrl`), 객체에 이름을 붙여 한 객체로 적으면 돼요(`@param options`, `@param options.baseUrl`). 설명이 하나도 없으면 속성마다 누락으로 알려요. 나머지 요소(`{ baseUrl, ...rest }`)는 타입을 보고 거기에 담기는 속성을 찾아서 그 속성들을 요구해요. 패키지에서 온 타입처럼 속성을 알 수 없을 때는 나머지 요소 자체의 설명(`@param rest`)을 요구해요.
 - **프로젝트 밖의 타입**: 파라미터의 속성은 그 타입을 프로젝트가 선언했을 때만 요구해요. 라이브러리 타입이나 `Response`, `AbortSignal`, 배열 같은 기본 타입의 속성은 요구하지 않아요.
 - **따로 검사하는 타입**: 파라미터나 속성의 타입이 패키지가 entry point에서 내보내는 타입이면, 그 타입의 속성을 다시 요구하지 않아요. 속성 설명은 타입 쪽에 쓰고, 빠져 있으면 `check`가 타입 쪽에서 알려요. 내보내지 않는 타입은 쓰는 곳에서 속성을 요구해요.
 - **안 쓰는 이름**: 문서에 적은 이름은 실제 타입에 없을 때만 '안 쓰는 것'으로 알려요. 상속받은 속성(`extends`)이나 교차 · 유틸리티 타입(`A & B`, `Omit<A, "x">`)의 속성을 적은 것은 인정해요. 타입이 `any`로 풀릴 때도 인정해요.
 - **반환값이 없는 함수**: 반환 타입이 `void`, `undefined`, `never`, `Promise<void>`인 함수는 `@returns` 태그가 없어도 돼요. 그 밖의 함수는 컴포넌트를 포함해 모두 필요해요.
-- **반환 타입**: 코드의 반환 타입에 `any`가 있으면 `@returns` 타입을 비교하지 않아요. `check`는 의존성의 타입을 읽지 않아서, 패키지에서 온 타입은 `any`로 보여요.
 
 멤버의 주석이 생성된 문서에 이미 나오는 경우에는 `@property` 태그가 없어도 돼요.
 
@@ -109,7 +108,6 @@ npx docflow check
 | `missing @property for '<name>'` | 코드에 존재하는 프로퍼티에 대한 `@property` 태그가 없어요.                               |
 | `unused @property '<name>'`      | 코드에 존재하지 않는 프로퍼티에 대한 `@property` 태그가 있어요.                          |
 | `missing @returns`               | 함수에 `@returns` 태그가 없어요. `@return`도 같은 태그로 읽어요.                         |
-| `Expected <type>, got <type>`    | `@returns` 태그의 타입이 실제 반환 타입과 일치하지 않아요.                               |
 | `missing @example`               | `@public` 함수에 `@example` 태그가 없어요. 설명 안의 코드 블록은 태그를 대신하지 않아요. |
 
 ## 설정 옵션
@@ -128,14 +126,13 @@ npx docflow check
   - `"warn"`: ⚠️ 로 표시해요. 종료 코드는 바뀌지 않아요.
   - `"error"`: ❌ 로 표시하고, 종료 코드 1로 끝나요.
 
-| 규칙          | 기본값    | 알리는 내용                                |
-| ------------- | --------- | ------------------------------------------ |
-| `public`      | `"error"` | `missing @public`                          |
-| `param`       | `"error"` | `missing @param`, `unused @param`          |
-| `property`    | `"error"` | `missing @property`, `unused @property`    |
-| `returns`     | `"error"` | `missing @returns`                         |
-| `returnsType` | `"warn"`  | `Expected <type>, got <type>`              |
-| `example`     | `"warn"`  | `missing @example` (`@public` 함수만 검사) |
+| 규칙       | 기본값    | 알리는 내용                                |
+| ---------- | --------- | ------------------------------------------ |
+| `public`   | `"error"` | `missing @public`                          |
+| `param`    | `"error"` | `missing @param`, `unused @param`          |
+| `property` | `"error"` | `missing @property`, `unused @property`    |
+| `returns`  | `"error"` | `missing @returns`                         |
+| `example`  | `"warn"`  | `missing @example` (`@public` 함수만 검사) |
 
 ```javascript
 export default {
@@ -143,7 +140,6 @@ export default {
     check: {
       rules: {
         public: "warn",
-        returnsType: "off",
         example: "error",
       },
     },
