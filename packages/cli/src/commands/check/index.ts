@@ -41,6 +41,7 @@ export class CheckCommand extends Command {
         hasErrors ||= !isEmpty(errors);
       } catch (error) {
         console.error(`Failed to check ${pkg.name}: ${error instanceof Error ? error.message : String(error)}`);
+        hasErrors = true;
       }
     }
 
