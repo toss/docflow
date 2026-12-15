@@ -47,7 +47,12 @@ export const configSchema = z.object({
  * @property {object} commands.build Build command settings
  * @property {object} commands.check Check command settings
  * @property {string[]} [commands.check.entryPoints] Entry point files to check. Read from package.json when not set
- * @property {object} [commands.check.rules] Level of each rule: "off", "warn" (the exit code does not change) or "error" (exit code 1). The rules are public, param, property, returns and example
+ * @property {object} [commands.check.rules] Level of each rule. A rule at "warn" is reported but does not change the exit code. A rule at "error" makes it 1
+ * @property {"off" | "warn" | "error"} [commands.check.rules.public="error"] Export that has no `@public`
+ * @property {"off" | "warn" | "error"} [commands.check.rules.param="error"] Missing or unused `@param`
+ * @property {"off" | "warn" | "error"} [commands.check.rules.property="error"] Missing or unused `@property`
+ * @property {"off" | "warn" | "error"} [commands.check.rules.returns="error"] Function that has no `@returns`
+ * @property {"off" | "warn" | "error"} [commands.check.rules.example="warn"] `@public` function that has no `@example`
  * @property {object} commands.generate Generate command settings
  * @property {object[]} [plugins] Plugin settings
  * @property {string} plugins.name Plugin name

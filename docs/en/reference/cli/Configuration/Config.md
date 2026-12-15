@@ -74,7 +74,34 @@ type Config = z.input<typeof configSchema>;
   <li class="post-parameters-li ">
     <span class="post-parameters--name">rules</span> · <span class="post-parameters--type">object</span>
     <br/>
-    <p class="post-parameters--description">Level of each rule: "off", "warn" (the exit code does not change) or "error" (exit code 1). The rules are public, param, property, returns and example</p>
+    <p class="post-parameters--description">Level of each rule. A rule at "warn" is reported but does not change the exit code. A rule at "error" makes it 1</p>
+    <ul class="post-parameters-ul">
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">public</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description">Export that has no <code>@public</code></p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">param</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description">Missing or unused <code>@param</code></p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">property</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description">Missing or unused <code>@property</code></p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">returns</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description">Function that has no <code>@returns</code></p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">example</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;warn&quot;</span>
+    <br/>
+    <p class="post-parameters--description"><code>@public</code> function that has no <code>@example</code></p>
+  </li>
+    </ul>
   </li>
     </ul>
   </li>

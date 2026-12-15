@@ -74,7 +74,34 @@ type Config = z.input<typeof configSchema>;
   <li class="post-parameters-li ">
     <span class="post-parameters--name">rules</span> · <span class="post-parameters--type">object</span>
     <br/>
-    <p class="post-parameters--description">규칙마다 수준을 정해요: "off", "warn"(종료 코드는 바뀌지 않음), "error"(종료 코드 1). 규칙은 public, param, property, returns, example이 있어요</p>
+    <p class="post-parameters--description">규칙마다 수준을 정해요. "warn"인 규칙은 알리지만 종료 코드를 바꾸지 않아요. "error"인 규칙은 종료 코드를 1로 만들어요</p>
+    <ul class="post-parameters-ul">
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">public</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description"><code>@public</code>이 없는 export</p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">param</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description">빠지거나 쓰이지 않는 <code>@param</code></p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">property</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description">빠지거나 쓰이지 않는 <code>@property</code></p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">returns</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;error&quot;</span>
+    <br/>
+    <p class="post-parameters--description"><code>@returns</code>가 없는 함수</p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">example</span> · <span class="post-parameters--type">&quot;off&quot; | &quot;warn&quot; | &quot;error&quot;</span> · <span class="post-parameters--default">&quot;warn&quot;</span>
+    <br/>
+    <p class="post-parameters--description"><code>@example</code>이 없는 <code>@public</code> 함수</p>
+  </li>
+    </ul>
   </li>
     </ul>
   </li>
