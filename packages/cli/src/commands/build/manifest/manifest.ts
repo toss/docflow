@@ -1,4 +1,4 @@
-import { PluginManager } from "../../../plugins/plugin-manager.js";
+import { PluginManager } from "#plugins/plugin-manager";
 
 interface ManifestOptions {
   prefix?: string;

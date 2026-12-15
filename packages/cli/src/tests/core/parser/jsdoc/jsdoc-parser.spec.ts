@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { Project, JSDoc } from "ts-morph";
-import { JSDocParser } from "../../../../core/parser/jsdoc/jsdoc-parser.js";
+import { JSDocParser } from "#core/parser/jsdoc/jsdoc-parser";
 
 describe("JSDocParser", () => {
   let parser: JSDocParser;

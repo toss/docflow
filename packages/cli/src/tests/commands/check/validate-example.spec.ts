@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isMissingExample } from "../../../commands/check/validate/validate-example.js";
+import { isMissingExample } from "#commands/check/validate/validate-example";
 import { createTSSourceFile } from "../../utils/create-ts-source-file.js";
 
 describe("isMissingExample", () => {

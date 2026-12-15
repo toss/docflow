@@ -1,6 +1,6 @@
 import { isEmpty } from "es-toolkit/compat";
 import { Node, PropertyAssignment, VariableDeclaration } from "ts-morph";
-import { getJSDocPropertyNames } from "../../../../core/parser/jsdoc/jsdoc-utils.js";
+import { getJSDocPropertyNames } from "#core/parser/jsdoc/jsdoc-utils";
 import { ValidationError } from "../validate.types.js";
 import { collectPropertyAssignmentPaths } from "./utils/collect-property-assignment-paths.js";
 import { findMissingDocs } from "./utils/find-missing-docs.js";

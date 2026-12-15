@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { configSchema, Config } from "../../config/config.schema.js";
+import { configSchema, Config } from "#config/config.schema";
 
 describe("configSchema", () => {
   const validConfig: Config = {

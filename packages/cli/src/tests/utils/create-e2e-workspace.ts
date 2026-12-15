@@ -3,7 +3,7 @@ import { TestWorkspace, createTestWorkspace } from "./create-test-workspace.js";
 import { execSync } from "child_process";
 import { createCorePackage, createMathPackage, createUtilsPackage, createTypesPackage } from "./package-creators.js";
 import { createDocflowConfig } from "./docflow-config.js";
-import { getWorkingDirectory } from "../../utils/get-working-directory.js";
+import { getWorkingDirectory } from "#utils/get-working-directory";
 
 export type E2EWorkspace = TestWorkspace;
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { updateJSDoc } from "../../../../core/parser/jsdoc/update-jsdoc.js";
-import { getTsProject } from "../../../../core/get-ts-project.js";
-import { getTsConfigPath } from "../../../../core/get-ts-config-path.js";
+import { updateJSDoc } from "#core/parser/jsdoc/update-jsdoc";
+import { getTsProject } from "#core/get-ts-project";
+import { getTsConfigPath } from "#core/get-ts-config-path";
 import { createE2EWorkspace, E2EWorkspace } from "../../../utils/create-e2e-workspace.js";
 
 describe("updateJSDoc", () => {

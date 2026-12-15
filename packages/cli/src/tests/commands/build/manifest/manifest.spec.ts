@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Manifest } from "../../../../commands/build/manifest/manifest.js";
+import { Manifest } from "#commands/build/manifest/manifest";
 
 describe("Manifest", () => {
   it("should create sidebar items with default prefix", () => {

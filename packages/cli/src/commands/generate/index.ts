@@ -1,20 +1,20 @@
 import { Command } from "clipanion";
 import enquirer from "enquirer";
-import { loadConfig } from "../../config/load-config.js";
-import { createPackageManager } from "../../package-manager/create-package-manager.js";
-import { isTargetPackage } from "../../package-manager/utils/is-target-package.js";
-import { getTsConfigPath } from "../../core/get-ts-config-path.js";
-import { getTsProject } from "../../core/get-ts-project.js";
-import { getExportedDeclarationsBySourceFile } from "../../core/parser/source/get-exported-declarations-by-sourcefile.js";
-import { excludeBarrelReExports } from "../../core/parser/source/exclude-barrel-re-exports.js";
-import { hasJSDocTag } from "../../core/parser/jsdoc/jsdoc-utils.js";
-import { extractSignature } from "../../core/parser/source/extract-signature.js";
-import { updateJSDoc } from "../../core/parser/jsdoc/update-jsdoc.js";
-import { ExportDeclaration } from "../../core/types/parser.types.js";
-import { Package } from "../../package-manager/types/package-manager.type.js";
+import { loadConfig } from "#config/load-config";
+import { createPackageManager } from "#package-manager/create-package-manager";
+import { isTargetPackage } from "#package-manager/utils/is-target-package";
+import { getTsConfigPath } from "#core/get-ts-config-path";
+import { getTsProject } from "#core/get-ts-project";
+import { getExportedDeclarationsBySourceFile } from "#core/parser/source/get-exported-declarations-by-sourcefile";
+import { excludeBarrelReExports } from "#core/parser/source/exclude-barrel-re-exports";
+import { hasJSDocTag } from "#core/parser/jsdoc/jsdoc-utils";
+import { extractSignature } from "#core/parser/source/extract-signature";
+import { updateJSDoc } from "#core/parser/jsdoc/update-jsdoc";
+import { ExportDeclaration } from "#core/types/parser.types";
+import { Package } from "#package-manager/types/package-manager.type";
 import { Project } from "ts-morph";
 import path from "path";
-import { getWorkingDirectory } from "../../utils/get-working-directory.js";
+import { getWorkingDirectory } from "#utils/get-working-directory";
 
 export class GenerateCommand extends Command {
   static paths = [[`generate`]];

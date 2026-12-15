@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { getDeclarationKind } from "../../../../core/parser/source/get-declaration-kind.js";
-import { getTsProject } from "../../../../core/get-ts-project.js";
-import { getTsConfigPath } from "../../../../core/get-ts-config-path.js";
+import { getDeclarationKind } from "#core/parser/source/get-declaration-kind";
+import { getTsProject } from "#core/get-ts-project";
+import { getTsConfigPath } from "#core/get-ts-config-path";
 import { createE2EWorkspace, E2EWorkspace } from "../../../utils/create-e2e-workspace.js";
 
 describe("getDeclarationKind", () => {

@@ -1,6 +1,6 @@
-import { VitePressGenerator } from "../../core/generator/vitepress/vitepress-generator.js";
+import { VitePressGenerator } from "#core/generator/vitepress/vitepress-generator";
 import { Plugin } from "../types/plugin.types.js";
-import { GeneratorConfig } from "../../core/types/generator.types.js";
+import { GeneratorConfig } from "#core/types/generator.types";
 
 export function createVitePressPlugin(config: GeneratorConfig): Plugin {
   return {

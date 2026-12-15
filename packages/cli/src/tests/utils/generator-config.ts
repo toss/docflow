@@ -1,4 +1,4 @@
-import { GeneratorConfig } from "../../core/types/generator.types.js";
+import { GeneratorConfig } from "#core/types/generator.types";
 
 export const DEFAULT_GENERATOR_CONFIG: GeneratorConfig = {
   name: "vitepress",

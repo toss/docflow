@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { excludeBarrelReExports } from "../../../../core/parser/source/exclude-barrel-re-exports.js";
-import { getExportedDeclarationsBySourceFile } from "../../../../core/parser/source/get-exported-declarations-by-sourcefile.js";
-import { getTsProject } from "../../../../core/get-ts-project.js";
-import { getTsConfigPath } from "../../../../core/get-ts-config-path.js";
+import { excludeBarrelReExports } from "#core/parser/source/exclude-barrel-re-exports";
+import { getExportedDeclarationsBySourceFile } from "#core/parser/source/get-exported-declarations-by-sourcefile";
+import { getTsProject } from "#core/get-ts-project";
+import { getTsConfigPath } from "#core/get-ts-config-path";
 import { createE2EWorkspace, E2EWorkspace } from "../../../utils/create-e2e-workspace.js";
-import { ExportDeclaration, StandardizedFilePath } from "../../../../core/types/parser.types.js";
+import { ExportDeclaration, StandardizedFilePath } from "#core/types/parser.types";
 
 describe("excludeBarrelReExports", () => {
   let workspace: E2EWorkspace;

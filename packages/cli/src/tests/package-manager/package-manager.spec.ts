@@ -1,9 +1,9 @@
 import { execSync } from "child_process";
 import { describe, expect, it } from "vitest";
-import { NpmPackageManager } from "../../package-manager/package-managers/npm-package-manager.js";
-import { PnpmPackageManager } from "../../package-manager/package-managers/pnpm-package-manager.js";
-import { YarnPackageManager } from "../../package-manager/package-managers/yarn-package-manager.js";
-import { isTargetPackage } from "../../package-manager/utils/is-target-package.js";
+import { NpmPackageManager } from "#package-manager/package-managers/npm-package-manager";
+import { PnpmPackageManager } from "#package-manager/package-managers/pnpm-package-manager";
+import { YarnPackageManager } from "#package-manager/package-managers/yarn-package-manager";
+import { isTargetPackage } from "#package-manager/utils/is-target-package";
 import { createE2EWorkspace } from "../utils/create-e2e-workspace.js";
 
 describe("PackageManager integration", () => {

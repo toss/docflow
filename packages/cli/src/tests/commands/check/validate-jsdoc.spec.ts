@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validate } from "../../../commands/check/validate/validate-jsdoc.js";
+import { validate } from "#commands/check/validate/validate-jsdoc";
 import { createTSSourceFile } from "../../utils/create-ts-source-file.js";
 
 describe("validate", () => {

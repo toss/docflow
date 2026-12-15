@@ -1,4 +1,4 @@
-import { getJSDocParameterNames } from "../../../../core/parser/jsdoc/jsdoc-utils.js";
+import { getJSDocParameterNames } from "#core/parser/jsdoc/jsdoc-utils";
 import { ValidationError } from "../validate.types.js";
 import { collectParameterPaths } from "./utils/collect-parameter-paths.js";
 import { findMissingDocs } from "./utils/find-missing-docs.js";

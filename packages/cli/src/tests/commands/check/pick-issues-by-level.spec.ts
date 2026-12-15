@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { checkConfigSchema } from "../../../commands/check/check.schema.js";
-import { pickIssuesByLevel } from "../../../commands/check/pick-issues-by-level.js";
-import { ValidationIssue } from "../../../commands/check/validate/validate-exports.js";
-import { ValidationError } from "../../../commands/check/validate/validate.types.js";
+import { checkConfigSchema } from "#commands/check/check.schema";
+import { pickIssuesByLevel } from "#commands/check/pick-issues-by-level";
+import { ValidationIssue } from "#commands/check/validate/validate-exports";
+import { ValidationError } from "#commands/check/validate/validate.types";
 
 function createIssue(errors: ValidationError[]): ValidationIssue {
   return { exportDeclaration: {} as ValidationIssue["exportDeclaration"], relativePath: "src/index.ts", errors };

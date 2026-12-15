@@ -7,6 +7,11 @@
     "./cli": "./dist/cli.js",
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#*": {
+      "source": "./src/*.ts"
+    }
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "module": "./dist/index.js",

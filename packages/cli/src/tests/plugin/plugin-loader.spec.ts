@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { loadPlugins } from "../../plugins/load-plugins.js";
+import { loadPlugins } from "#plugins/load-plugins";
 import { createE2EWorkspace, E2EWorkspace } from "../utils/create-e2e-workspace.js";
-import { configSchema } from "../../config/config.schema.js";
-import { SidebarItem } from "../../commands/build/manifest/manifest.js";
+import { configSchema } from "#config/config.schema";
+import { SidebarItem } from "#commands/build/manifest/manifest";
 import { MOCK_CONFIG } from "../__mock__/config.mock.js";
 
 describe("loadPlugins", () => {

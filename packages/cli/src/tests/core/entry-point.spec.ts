@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { getPackageEntryPoints } from "../../core/entry-point.js";
+import { getPackageEntryPoints } from "#core/entry-point";
 import { createE2EWorkspace, E2EWorkspace } from "../utils/create-e2e-workspace.js";
 import path from "path";
 

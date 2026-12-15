@@ -1,8 +1,8 @@
-import { getTsConfigPath } from "../../core/get-ts-config-path.js";
-import { getTsProject } from "../../core/get-ts-project.js";
-import { getExportedDeclarationsBySourceFile } from "../../core/parser/source/get-exported-declarations-by-sourcefile.js";
-import { parseJSDoc } from "../../core/parser/jsdoc/parse-jsdoc.js";
-import { JSDocParser } from "../../core/parser/jsdoc/jsdoc-parser.js";
+import { getTsConfigPath } from "#core/get-ts-config-path";
+import { getTsProject } from "#core/get-ts-project";
+import { getExportedDeclarationsBySourceFile } from "#core/parser/source/get-exported-declarations-by-sourcefile";
+import { parseJSDoc } from "#core/parser/jsdoc/parse-jsdoc";
+import { JSDocParser } from "#core/parser/jsdoc/jsdoc-parser";
 import { E2EWorkspace } from "./create-e2e-workspace.js";
 
 export class TSProjectTestHelper {

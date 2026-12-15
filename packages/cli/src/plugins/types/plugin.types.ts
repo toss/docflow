@@ -1,6 +1,6 @@
-import { SidebarItem } from "../../commands/build/manifest/manifest.js";
-import { ResolvedConfig } from "../../config/config.schema.js";
-import { MarkdownGenerator } from "../../core/types/generator.types.js";
+import { SidebarItem } from "#commands/build/manifest/manifest";
+import { ResolvedConfig } from "#config/config.schema";
+import { MarkdownGenerator } from "#core/types/generator.types";
 
 /**
  * @public
