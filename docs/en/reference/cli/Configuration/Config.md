@@ -65,6 +65,18 @@ type Config = z.input<typeof configSchema>;
     <span class="post-parameters--name">check</span><span class="post-parameters--required">Required</span> · <span class="post-parameters--type">object</span>
     <br/>
     <p class="post-parameters--description">Check command settings</p>
+    <ul class="post-parameters-ul">
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">entryPoints</span> · <span class="post-parameters--type">string[]</span>
+    <br/>
+    <p class="post-parameters--description">Entry point files to check. Read from package.json when not set</p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">rules</span> · <span class="post-parameters--type">object</span>
+    <br/>
+    <p class="post-parameters--description">Level of each rule: "off", "warn" (the exit code does not change) or "error" (exit code 1). The rules are public, param, property, returns and example</p>
+  </li>
+    </ul>
   </li>
   <li class="post-parameters-li ">
     <span class="post-parameters--name">generate</span><span class="post-parameters--required">Required</span> · <span class="post-parameters--type">object</span>

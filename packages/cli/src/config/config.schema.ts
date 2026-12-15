@@ -46,6 +46,8 @@ export const configSchema = z.object({
  * @property {object} commands Command settings
  * @property {object} commands.build Build command settings
  * @property {object} commands.check Check command settings
+ * @property {string[]} [commands.check.entryPoints] Entry point files to check. Read from package.json when not set
+ * @property {object} [commands.check.rules] Level of each rule: "off", "warn" (the exit code does not change) or "error" (exit code 1). The rules are public, param, property, returns and example
  * @property {object} commands.generate Generate command settings
  * @property {object[]} [plugins] Plugin settings
  * @property {string} plugins.name Plugin name

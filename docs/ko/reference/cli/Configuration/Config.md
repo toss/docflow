@@ -65,6 +65,18 @@ type Config = z.input<typeof configSchema>;
     <span class="post-parameters--name">check</span><span class="post-parameters--required">Required</span> · <span class="post-parameters--type">object</span>
     <br/>
     <p class="post-parameters--description">check 명령어 설정</p>
+    <ul class="post-parameters-ul">
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">entryPoints</span> · <span class="post-parameters--type">string[]</span>
+    <br/>
+    <p class="post-parameters--description">검사할 엔트리 포인트 파일이에요. 지정하지 않으면 package.json에서 찾아요</p>
+  </li>
+  <li class="post-parameters-li ">
+    <span class="post-parameters--name">rules</span> · <span class="post-parameters--type">object</span>
+    <br/>
+    <p class="post-parameters--description">규칙마다 수준을 정해요: "off", "warn"(종료 코드는 바뀌지 않음), "error"(종료 코드 1). 규칙은 public, param, property, returns, example이 있어요</p>
+  </li>
+    </ul>
   </li>
   <li class="post-parameters-li ">
     <span class="post-parameters--name">generate</span><span class="post-parameters--required">Required</span> · <span class="post-parameters--type">object</span>
