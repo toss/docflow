@@ -28,12 +28,19 @@ export function validateExports(exportDeclarations: ExportDeclaration[], project
   const issues = targets
     .map(target => ({
       exportDeclaration: target,
-      relativePath: path.relative(projectRoot, target.filePath),
+      relativePath: path.relative(projectRoot, getReportedFilePath(target)),
       errors: findErrors(target, isCheckedOnItsOwn),
     }))
     .filter(issue => !isEmpty(issue.errors));
 
   return { issues };
+}
+
+function getReportedFilePath({ declaration, filePath }: ExportDeclaration): string {
+  const declarationFile = declaration.getSourceFile();
+
+  // A file of a library is not the user's to edit, so the file that re-exports it is reported.
+  return declarationFile.isInNodeModules() ? filePath : declarationFile.getFilePath();
 }
 
 function findErrors(target: ExportDeclaration, isCheckedOnItsOwn: IsCheckedOnItsOwn): ValidationError[] {
