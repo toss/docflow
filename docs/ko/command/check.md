@@ -69,6 +69,34 @@ export default {
 
   나머지 요소(`{ baseUrl, ...rest }`)는 거기에 담기는 프로퍼티를 적어요. 패키지에서 온 타입처럼 타입에서 프로퍼티를 알 수 없으면 나머지 요소 자체를 적어요(`@param rest`).
 
+- **이름을 알 수 없는 타입**: 타입에 확실히 없는 이름만 `unused`로 알려요.
+
+  ```ts
+  interface User {
+    id: string;
+  }
+
+  // 알려요: `User`에는 `nickname`이 없어요
+  /**
+   * @public
+   * @param user - 인사할 사용자
+   * @param user.id - 사용자 번호
+   * @param user.nickname - 별명
+   */
+  export function greetUser(user: User): void {}
+
+  // 알리지 않아요: 호출하는 쪽이 `nickname`이 있는 값을 넘길 수 있어요
+  /**
+   * @public
+   * @param user - 인사할 사용자
+   * @param user.id - 사용자 번호
+   * @param user.nickname - 별명
+   */
+  export function greetAnyone<T extends User>(user: T): void {}
+  ```
+
+  첫 번째 함수에서만 `unused @param 'user.nickname'`이 나와요. `Record<string, string>`처럼 아무 이름이나 받는 타입이나, `unknown`처럼 속성을 알 수 없는 타입도 알리지 않아요.
+
 - **오버로드 함수**: 어느 선언에든 JSDoc 하나만 쓰면 돼요. 파라미터는 구현부의 이름으로 적어요. 구현부는 몸체가 있는 마지막 선언이에요. 모든 오버로드를 받기 때문에 모든 오버로드의 파라미터를 갖고 있어요.
 
   ```ts

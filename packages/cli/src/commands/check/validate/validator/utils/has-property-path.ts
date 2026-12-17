@@ -1,33 +1,46 @@
-import { Node, Type } from "ts-morph";
+import { Node, ts, Type } from "ts-morph";
+import { canHaveUnlistedNames } from "./can-have-unlisted-names.js";
 
 /**
- * Says if a dotted path exists on a type, as the type checker sees it.
- * This finds properties that the syntax does not show: inherited ones (`extends`),
- * and the ones of an intersection or a utility type (`A & B`, `Omit<A, "x">`).
- *
- * A type that resolves to `any` can have every property, so the answer is yes.
+ * Says if a dotted path can exist on a type. The answer is no only when it is certain.
  *
  * @example
- * // interface Base { domain: string }
- * // interface Options extends Base {}
- * hasPropertyPath(optionsType, ["domain"], node) // => true
- * hasPropertyPath(optionsType, ["port"], node) // => false
+ * // interface User { id: string }
+ * hasPropertyPath(userType, ["id"], node) // => true
+ * hasPropertyPath(userType, ["nickname"], node) // => false
+ * // <T extends User>(user: T)   the caller can pass a user that has a nickname
+ * hasPropertyPath(typeOfT, ["nickname"], node) // => true
  */
 export function hasPropertyPath(type: Type, path: string[], location: Node): boolean {
-  let currentType = type.getNonNullableType();
+  const checker = location.getProject().getTypeChecker().compilerObject;
 
-  for (const name of path) {
-    if (currentType.isAny()) {
+  const canHavePath = (currentType: ts.Type, [name, ...namesBelow]: string[]): boolean => {
+    if (name == null) {
       return true;
     }
 
-    const property = currentType.getProperty(name);
-    if (property == null) {
-      return false;
-    }
+    // In `Image | Color`, it is enough that one of them can have the path.
+    return getUnionMembers(currentType).some(member => {
+      const property = checker.getPropertyOfType(member, name);
+      if (property == null) {
+        return canHaveUnlistedNames(member, checker);
+      }
 
-    currentType = property.getTypeAtLocation(location).getNonNullableType();
-  }
+      const propertyType = checker.getTypeOfSymbolAtLocation(property, location.compilerNode);
+      return canHavePath(propertyType, namesBelow);
+    });
+  };
 
-  return true;
+  return canHavePath(type.compilerType, path);
+}
+
+/** `User | undefined` gives only `User`, because `undefined` never has a property. */
+function getUnionMembers(type: ts.Type): ts.Type[] {
+  const members = type.isUnion() ? type.types : [type];
+
+  return members.filter(member => !isNullOrUndefined(member));
+}
+
+function isNullOrUndefined(type: ts.Type): boolean {
+  return (type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)) !== 0;
 }
