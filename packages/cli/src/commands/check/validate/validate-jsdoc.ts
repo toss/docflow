@@ -5,6 +5,7 @@ import { FunctionValidator } from "./validator/function-validator.js";
 import { InterfaceValidator } from "./validator/interface-validator.js";
 import { ObjectLiteralValidator } from "./validator/object-literal-validator.js";
 import { TypeAliasValidator } from "./validator/type-alias-validator.js";
+import { findObjectLiteral } from "./validator/utils/collect-object-property-paths.js";
 import {
   IsCheckedOnItsOwn,
   NOTHING_IS_CHECKED_ON_ITS_OWN,
@@ -36,7 +37,7 @@ function createValidator(node: Node, isCheckedOnItsOwn: IsCheckedOnItsOwn) {
       return new FunctionValidator(node, parsedJSDoc, isCheckedOnItsOwn);
     }
 
-    if (Node.isObjectLiteralExpression(initializer)) {
+    if (findObjectLiteral(initializer) != null) {
       return new ObjectLiteralValidator(node, parsedJSDoc, isCheckedOnItsOwn);
     }
   }

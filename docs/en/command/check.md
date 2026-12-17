@@ -44,7 +44,7 @@ The following declaration types are validated:
 - **Function declarations** (`function`, arrow functions, function expressions): Validates `@param` and `@returns` tags.
 - **Interfaces** (`interface`): Validates `@property` tags for properties and methods.
 - **Type aliases** (`type`): Validates `@property` tags for properties and methods in object type literals.
-- **Object literals** (`const obj = { ... }`): Validates `@property` tags for properties.
+- **Object literals** (`const obj = { ... }`): Validates `@property` tags for properties and methods.
 
 #### How to write the JSDoc
 
@@ -114,6 +114,7 @@ The following declaration types are validated:
 
 #### What is not reported
 
+- A missing description of a property that is spread from another object (`{ ...shared }`), or that has a computed name (`{ [key]: value }`).
 - The properties of a library or built-in type, such as `Response`, `AbortSignal`, or an array.
 - The properties of a type that an entry point also exports. They are reported at that type.
 - A description of a property that the real type has but the code does not write, for example an inherited one.
