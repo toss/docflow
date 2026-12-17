@@ -1,35 +1,35 @@
 import { ts } from "ts-morph";
 
 /**
- * Says if a value can have a name that its type does not list.
+ * Says if a value can have a property that its type does not list.
  *
- * - `{ id: string }` lists every name: no.
- * - `T`, `Partial<T>`, `Record<string, X>`: the caller decides the names, so yes.
- * - `any`, `unknown`, `object`, a type that is not installed: nobody knows the names, so yes.
+ * - `{ id: string }` lists every property: no.
+ * - `T`, `Partial<T>`, `Record<string, X>`: the caller decides the properties, so yes.
+ * - `any`, `unknown`, `object`, a type that is not installed: nobody knows the properties, so yes.
  */
-export function canHaveUnlistedNames(type: ts.Type, checker: ts.TypeChecker): boolean {
-  if (hasNoListOfNames(type)) {
+export function canHaveUnlistedProperties(type: ts.Type, checker: ts.TypeChecker): boolean {
+  if (hasNoPropertyList(type)) {
     return true;
   }
 
   if (type.isUnionOrIntersection()) {
-    return type.types.some(part => canHaveUnlistedNames(part, checker));
+    return type.types.some(part => canHaveUnlistedProperties(part, checker));
   }
 
-  // The names of a `string` or of `"a"` are known.
+  // The properties of a `string` or of `"a"` are known.
   if (!isObjectType(type)) {
     return false;
   }
 
   return (
     isEmptyObjectType(type, checker) ||
-    acceptsAnyName(type, checker) ||
-    copiesNamesFromOpenType(type, checker) ||
+    acceptsAnyProperty(type, checker) ||
+    copiesUnlistedProperties(type, checker) ||
     inheritsFromUnreadableType(type, checker)
   );
 }
 
-function hasNoListOfNames(type: ts.Type): boolean {
+function hasNoPropertyList(type: ts.Type): boolean {
   const { Any, Unknown, NonPrimitive, Instantiable } = ts.TypeFlags;
 
   const isAnyOrUnknown = hasFlag(type, Any) || hasFlag(type, Unknown);
@@ -44,20 +44,20 @@ function isObjectType(type: ts.Type): boolean {
   return hasFlag(type, ts.TypeFlags.Object);
 }
 
-/** `{}` accepts every value, so it says nothing about the names. */
+/** `{}` accepts every value, so it says nothing about the properties. */
 function isEmptyObjectType(type: ts.Type, checker: ts.TypeChecker): boolean {
   return checker.getPropertiesOfType(type).length === 0;
 }
 
-/** `{ [key: string]: X }` accepts any name. An array does not: `{ [index: number]: X }` accepts only numbers. */
-function acceptsAnyName(type: ts.Type, checker: ts.TypeChecker): boolean {
+/** `{ [key: string]: X }` accepts any property. An array does not: `{ [index: number]: X }` accepts only numbers. */
+function acceptsAnyProperty(type: ts.Type, checker: ts.TypeChecker): boolean {
   const keyTypes = checker.getIndexInfosOfType(type).map(indexInfo => indexInfo.keyType);
 
   return keyTypes.some(keyType => !hasFlag(keyType, ts.TypeFlags.Number));
 }
 
-/** `Partial<T>` and `{ [Key in keyof T]: X }` have the names of `T`. `Partial<User>` has the names of `User`. */
-function copiesNamesFromOpenType(type: ts.Type, checker: ts.TypeChecker): boolean {
+/** `Partial<T>` and `{ [Key in keyof T]: X }` have the properties of `T`. `Partial<User>` has the properties of `User`. */
+function copiesUnlistedProperties(type: ts.Type, checker: ts.TypeChecker): boolean {
   const [declaration] = getDeclarations(type);
   if (declaration == null || !ts.isMappedTypeNode(declaration)) {
     return false;
@@ -65,14 +65,14 @@ function copiesNamesFromOpenType(type: ts.Type, checker: ts.TypeChecker): boolea
 
   const typeArguments = type.aliasTypeArguments;
   if (typeArguments != null) {
-    return typeArguments.some(typeArgument => canHaveUnlistedNames(typeArgument, checker));
+    return typeArguments.some(typeArgument => canHaveUnlistedProperties(typeArgument, checker));
   }
 
   const keys = declaration.typeParameter.constraint;
-  return keys != null && canHaveUnlistedNames(checker.getTypeFromTypeNode(keys), checker);
+  return keys != null && canHaveUnlistedProperties(checker.getTypeFromTypeNode(keys), checker);
 }
 
-/** `interface Member extends NotInstalled`: nobody knows the names that it inherits. */
+/** `interface Member extends NotInstalled`: nobody knows the properties that it inherits. */
 function inheritsFromUnreadableType(type: ts.Type, checker: ts.TypeChecker): boolean {
   const parents = getDeclarations(type).flatMap(getNodesAfterExtends);
   const isParentUnreadable = parents.some(parent => hasFlag(checker.getTypeAtLocation(parent), ts.TypeFlags.Any));

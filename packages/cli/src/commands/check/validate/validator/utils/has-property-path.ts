@@ -1,5 +1,5 @@
 import { Node, Type } from "ts-morph";
-import { canHaveUnlistedNames } from "./can-have-unlisted-names.js";
+import { canHaveUnlistedProperties } from "./can-have-unlisted-properties.js";
 
 /**
  * Says if a dotted path can exist on a type. The answer is no only when it is certain.
@@ -22,7 +22,7 @@ export function hasPropertyPath(type: Type, [name, ...namesBelow]: string[], loc
     const property = member.getApparentProperty(name);
     if (property == null) {
       const checker = location.getProject().getTypeChecker().compilerObject;
-      return canHaveUnlistedNames(member.compilerType, checker);
+      return canHaveUnlistedProperties(member.compilerType, checker);
     }
 
     return hasPropertyPath(property.getTypeAtLocation(location), namesBelow, location);
