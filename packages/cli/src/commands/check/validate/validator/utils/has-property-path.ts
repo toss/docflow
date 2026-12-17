@@ -1,4 +1,4 @@
-import { Node, ts, Type } from "ts-morph";
+import { Node, Type } from "ts-morph";
 import { canHaveUnlistedNames } from "./can-have-unlisted-names.js";
 
 /**
@@ -11,36 +11,27 @@ import { canHaveUnlistedNames } from "./can-have-unlisted-names.js";
  * // <T extends User>(user: T)   the caller can pass a user that has a nickname
  * hasPropertyPath(typeOfT, ["nickname"], node) // => true
  */
-export function hasPropertyPath(type: Type, path: string[], location: Node): boolean {
-  const checker = location.getProject().getTypeChecker().compilerObject;
+export function hasPropertyPath(type: Type, [name, ...namesBelow]: string[], location: Node): boolean {
+  if (name == null) {
+    return true;
+  }
 
-  const canHavePath = (currentType: ts.Type, [name, ...namesBelow]: string[]): boolean => {
-    if (name == null) {
-      return true;
+  // In `Image | Color`, it is enough that one of them has the path.
+  return getUnionMembers(type).some(member => {
+    // `getProperty` does not find the members that every function has, for example `length`.
+    const property = member.getApparentProperty(name);
+    if (property == null) {
+      const checker = location.getProject().getTypeChecker().compilerObject;
+      return canHaveUnlistedNames(member.compilerType, checker);
     }
 
-    // In `Image | Color`, it is enough that one of them can have the path.
-    return getUnionMembers(currentType).some(member => {
-      const property = checker.getPropertyOfType(member, name);
-      if (property == null) {
-        return canHaveUnlistedNames(member, checker);
-      }
-
-      const propertyType = checker.getTypeOfSymbolAtLocation(property, location.compilerNode);
-      return canHavePath(propertyType, namesBelow);
-    });
-  };
-
-  return canHavePath(type.compilerType, path);
+    return hasPropertyPath(property.getTypeAtLocation(location), namesBelow, location);
+  });
 }
 
 /** `User | undefined` gives only `User`, because `undefined` never has a property. */
-function getUnionMembers(type: ts.Type): ts.Type[] {
-  const members = type.isUnion() ? type.types : [type];
+function getUnionMembers(type: Type): Type[] {
+  const presentType = type.getNonNullableType();
 
-  return members.filter(member => !isNullOrUndefined(member));
-}
-
-function isNullOrUndefined(type: ts.Type): boolean {
-  return (type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)) !== 0;
+  return presentType.isUnion() ? presentType.getUnionTypes() : [presentType];
 }
