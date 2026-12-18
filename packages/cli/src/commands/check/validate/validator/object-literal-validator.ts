@@ -1,35 +1,29 @@
-import { isEmpty } from "es-toolkit/compat";
-import { Node, PropertyAssignment, VariableDeclaration } from "ts-morph";
+import { VariableDeclaration } from "ts-morph";
 import { getJSDocPropertyNames } from "#core/parser/jsdoc/jsdoc-utils";
 import { ValidationError } from "../validate.types.js";
-import { collectPropertyAssignmentPaths } from "./utils/collect-property-assignment-paths.js";
+import { hasPropertyPath } from "./utils/has-property-path.js";
+import { collectObjectPropertyPaths, findObjectLiteral } from "./utils/collect-object-property-paths.js";
 import { findMissingDocs } from "./utils/find-missing-docs.js";
 import { findUnusedDocs } from "./utils/find-unused-docs.js";
 import { Validator } from "./validator.js";
 
 export class ObjectLiteralValidator extends Validator<VariableDeclaration> {
   protected collectErrors(): ValidationError[] {
-    const properties = this.getProperties();
-    if (isEmpty(properties)) {
+    const object = findObjectLiteral(this.node.getInitializer());
+    if (object == null) {
       return [];
     }
 
-    const allPropertyPaths = collectPropertyAssignmentPaths(properties);
-    const jsDocProperties = getJSDocPropertyNames(this.parsedJSDoc.properties ?? []);
+    const propertyPaths = collectObjectPropertyPaths(object);
+    const jsDocNames = getJSDocPropertyNames(this.parsedJSDoc.properties ?? []);
+    const canHaveProperty = (jsDocName: string) =>
+      hasPropertyPath(this.node.getType(), jsDocName.split("."), this.node);
 
     return [
-      ...findMissingDocs({ codeSymbols: allPropertyPaths, jsDocNames: jsDocProperties, errorType: "missing_property" }),
-      ...findUnusedDocs({ codeSymbols: allPropertyPaths, jsDocNames: jsDocProperties, errorType: "unused_property" }),
+      ...findMissingDocs({ codeSymbols: propertyPaths, jsDocNames, errorType: "missing_property" }),
+      ...findUnusedDocs({ codeSymbols: propertyPaths, jsDocNames, errorType: "unused_property" }).filter(
+        error => !canHaveProperty(error.target)
+      ),
     ];
-  }
-
-  private getProperties(): PropertyAssignment[] {
-    const initializer = this.node.getInitializer();
-
-    if (!Node.isObjectLiteralExpression(initializer)) {
-      return [];
-    }
-
-    return initializer.getProperties().filter(p => Node.isPropertyAssignment(p));
   }
 }
