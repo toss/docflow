@@ -1,5 +1,18 @@
 # docflow
 
+## 0.1.2
+
+### Patch Changes
+
+- 5b781f8: Fix `check` to report a `@param` or `@property` name as unused only when it is certain that the type does not have it
+  - A name that one member of a union has (`Image | Color`) is no longer reported
+  - A name below a type that the caller decides (`T`, `T extends A ? B : C`, `Partial<T>`, `Record<string, X>`) or that nobody knows (`unknown`, `object`) is no longer reported
+
+- d8a125b: Fix `check` to see every property of an exported object, not only `name: value`
+  - A shorthand property (`{ timer }`), a method, a getter, a quoted name, and a property that is spread from another object are no longer reported as unused
+  - A missing `@property` for a shorthand property, a method, or a getter is now reported
+  - An object with `as const` or `satisfies` is now checked
+
 ## 0.1.1
 
 ### Patch Changes
