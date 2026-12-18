@@ -69,6 +69,34 @@ The following declaration types are validated:
 
   For a rest element (`{ baseUrl, ...rest }`), describe the properties that go into it. When its type does not show them, for example a type from a package, describe the rest element itself (`@param rest`).
 
+- **Types with unknown names**: A name is reported as `unused` only when it is certain that the type does not have it.
+
+  ```ts
+  interface User {
+    id: string;
+  }
+
+  // Reported: `User` has no `nickname`
+  /**
+   * @public
+   * @param user - The user to greet
+   * @param user.id - The id of the user
+   * @param user.nickname - The nickname
+   */
+  export function greetUser(user: User): void {}
+
+  // Not reported: the caller can pass a value that has a `nickname`
+  /**
+   * @public
+   * @param user - The user to greet
+   * @param user.id - The id of the user
+   * @param user.nickname - The nickname
+   */
+  export function greetAnyone<T extends User>(user: T): void {}
+  ```
+
+  Only the first function gives `unused @param 'user.nickname'`. A type that takes any name, such as `Record<string, string>`, and a type that shows no properties, such as `unknown`, are not reported either.
+
 - **Overloaded functions**: Write one JSDoc on any of the declarations. Describe the parameters by the names of the implementation, the last declaration that has a body. It accepts every overload, so it has the parameters of all of them.
 
   ```ts

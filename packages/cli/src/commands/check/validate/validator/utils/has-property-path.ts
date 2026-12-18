@@ -1,33 +1,37 @@
 import { Node, Type } from "ts-morph";
+import { canHaveUnlistedProperties } from "./can-have-unlisted-properties.js";
 
 /**
- * Says if a dotted path exists on a type, as the type checker sees it.
- * This finds properties that the syntax does not show: inherited ones (`extends`),
- * and the ones of an intersection or a utility type (`A & B`, `Omit<A, "x">`).
- *
- * A type that resolves to `any` can have every property, so the answer is yes.
+ * Says if a dotted path can exist on a type. The answer is no only when it is certain.
  *
  * @example
- * // interface Base { domain: string }
- * // interface Options extends Base {}
- * hasPropertyPath(optionsType, ["domain"], node) // => true
- * hasPropertyPath(optionsType, ["port"], node) // => false
+ * // interface User { id: string }
+ * hasPropertyPath(userType, ["id"], node) // => true
+ * hasPropertyPath(userType, ["nickname"], node) // => false
+ * // <T extends User>(user: T)   the caller can pass a user that has a nickname
+ * hasPropertyPath(typeOfT, ["nickname"], node) // => true
  */
-export function hasPropertyPath(type: Type, path: string[], location: Node): boolean {
-  let currentType = type.getNonNullableType();
-
-  for (const name of path) {
-    if (currentType.isAny()) {
-      return true;
-    }
-
-    const property = currentType.getProperty(name);
-    if (property == null) {
-      return false;
-    }
-
-    currentType = property.getTypeAtLocation(location).getNonNullableType();
+export function hasPropertyPath(type: Type, [name, ...namesBelow]: string[], location: Node): boolean {
+  if (name == null) {
+    return true;
   }
 
-  return true;
+  // In `Image | Color`, it is enough that one of them has the path.
+  return getUnionMembers(type).some(member => {
+    // `getProperty` does not find the members that every function has, for example `length`.
+    const property = member.getApparentProperty(name);
+    if (property == null) {
+      const checker = location.getProject().getTypeChecker().compilerObject;
+      return canHaveUnlistedProperties(member.compilerType, checker);
+    }
+
+    return hasPropertyPath(property.getTypeAtLocation(location), namesBelow, location);
+  });
+}
+
+/** `User | undefined` gives only `User`, because `undefined` never has a property. */
+function getUnionMembers(type: Type): Type[] {
+  const presentType = type.getNonNullableType();
+
+  return presentType.isUnion() ? presentType.getUnionTypes() : [presentType];
 }
